@@ -1,5 +1,5 @@
 // stereo_view.cpp - one frame in the headset: where the eyes are, the game's renderer once for each, and both pictures
-// to the headset once the game has sent its commands to the graphics card.
+// and the interface to the headset once the game has sent its commands to the graphics card.
 #include "stereo/stereo_view.h"
 #include <algorithm>
 #include <windows.h>
@@ -11,14 +11,6 @@ namespace dtvr::stereo {
 namespace {
 
 constexpr int kRecenterKey = VK_F7;
-
-// What the game shows on a screen has 8 bits per colour; what it works with before that has more.
-bool isPicture(const SDL_GPUTextureCreateInfo &info) {
-    return info.sample_count == SDL_GPU_SAMPLECOUNT_1 && (info.format == SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM ||
-                                                          info.format == SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB ||
-                                                          info.format == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM ||
-                                                          info.format == SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM_SRGB);
-}
 
 Uint64 area(const SDL_GPUTextureCreateInfo &info) {
     return static_cast<Uint64>(info.width) * info.height;
@@ -59,7 +51,7 @@ void StereoView::windowRequested(SDL_GPUCommandBuffer *commands) {
         largestRenderer_ = nullptr;
         largestImage_ = {};
     }
-    beginFrame();
+    interface_.beginFrame(beginFrame() != nullptr);
     windowCommands_ = commands;
 }
 
@@ -93,11 +85,12 @@ void StereoView::submitted(SDL_GPUCommandBuffer *commands) {
 }
 
 void StereoView::endFrame() {
+    const auto panels = origin_ ? interface_.panels(*origin_) : std::span<const xr::PanelImage>();
     if (sceneSubmitted_) {
         const xr::EyeImages images{textureResource(eyeTextures_[0]), textureResource(eyeTextures_[1])};
-        headset_.endFrame(&images);
+        headset_.endFrame(&images, panels);
     } else {
-        headset_.endFrame(nullptr);
+        headset_.endFrame(nullptr, panels);
     }
     views_ = nullptr;
     windowCommands_ = nullptr;
@@ -212,7 +205,6 @@ bool StereoView::prepareEyeTextures(const SDL_GPUTextureCreateInfo &like) {
         like.format == eyeTextureInfo_.format) {
         return true;
     }
-    headset_.finishCopies();
     releaseEyeTextures();
     eyeTextureInfo_ = {};
     eyeTextureInfo_.type = SDL_GPU_TEXTURETYPE_2D;

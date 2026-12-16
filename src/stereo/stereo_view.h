@@ -1,4 +1,5 @@
-// stereo_view.h - the game in the headset: has the game's renderer draw the scene once for each eye, and shows both.
+// stereo_view.h - the game in the headset: has the game's renderer draw the scene once for each eye, and shows both,
+// with the interface in front.
 // Everything runs on the game's render thread, from the game's own SDL calls (src/mod/sdl_hooks.cpp).
 #pragma once
 #include <array>
@@ -12,6 +13,7 @@
 #include "stereo/game_camera.h"
 #include "stereo/renderer_finder.h"
 #include "stereo/resize_finder.h"
+#include "ui/interface_mirror.h"
 #include "xr/headset.h"
 
 namespace dtvr::stereo {
@@ -41,6 +43,9 @@ struct RenderCall {
 
 class StereoView {
   public:
+    // The interface is shown in the headset with the scene.
+    explicit StereoView(ui::InterfaceMirror &mirror) : interface_(mirror) {}
+
     // False without a headset: nothing else does anything then.
     bool start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl);
     void stop();
@@ -75,6 +80,7 @@ class StereoView {
 
     SDL_GPUDevice *device_ = nullptr;
     SdlTable sdl_;
+    ui::InterfaceMirror &interface_;
     xr::Headset headset_;
     RendererFinder finder_;
     ResizeFinder resizeFinder_;

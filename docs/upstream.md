@@ -16,7 +16,7 @@ Read what is new, note what matters to us below, and update this table.
 
 | Mod | Reviewed up to |
 | --- | --- |
-| [DirtTownVR](https://github.com/Laffer/DirtTownVR) by Laffer | `9183880` (v1.0.21, 2026-12-15) |
+| [DirtTownVR](https://github.com/Laffer/DirtTownVR) by Laffer | `2667499` (v1.0.23, 2026-12-16) |
 | [dirttown-vr-mod](https://github.com/ecke101/dirttown-vr-mod) by ecke101 | `5804c88` (1.6.0, 2026-12-15) |
 
 ## Monitor
@@ -39,6 +39,14 @@ Read what is new, note what matters to us below, and update this table.
   menus. The cursor on a floating panel and the spot a tool hits drift apart, because the game aims from its own camera.
   DirtTownVR tried a marker in the world and aiming where the player looks (v1.0.9 to v1.0.13) and removed both
   (v1.0.16): the spray can did not land where the marker was.
+
+- DirtTownVR gives the game's HUD the monitor's shape when the 3D view has another one (v1.0.22). Ours has it already:
+  the window keeps its size.
+
+## Mirrors
+
+- DirtTownVR lets the cab mirrors follow the head (v1.0.22, its `mirror_math.h`): the game reflects each mirror from its
+  camera's position, and a shear of the scene along the mirror corrects that for the eye's position.
 
 ## Camera modes
 
@@ -63,5 +71,8 @@ Others:
   recognises them by the layout of their cab parts (v1.0.15, v1.0.17).
 - A seat position forward or back, for all vehicles and per vehicle (DirtTownVR v1.0.20, v1.0.21). It moves along the
   cab, not where the head points.
+- Eye height in the cab, for all vehicles and per vehicle, and not drawing the driver, also not in mirrors and shadows
+  (DirtTownVR v1.0.23).
+- It dropped dynamic resolution (v1.0.23): every change of size stalled the picture.
 - Holding the seat still and keeping the cockpit view through a camera recenter came from our fork; both are in
   DirtTownVR since v1.0.18.

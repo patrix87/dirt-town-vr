@@ -15,6 +15,8 @@ with what changed in each, are on the [releases page](https://github.com/patrix8
 In the headset:
 
 - **F7** recenters the view.
+- The game's menus and HUD hang in front of you as a large panel, with a large mouse cursor. F7 brings the panel back in
+  front of you when you have turned away from it.
 - The picture has the resolution your VR software asks for; change it there, for example in SteamVR's video settings.
 - For a still view, switch off "Cab follows the bucket" and "Chase follows the bucket" in the game's own settings.
 

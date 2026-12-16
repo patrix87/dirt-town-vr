@@ -31,6 +31,7 @@ add_library(dtvr_common INTERFACE
     "${SRC}/common/eye_view.h"
     "${SRC}/common/geometry.h"
     "${SRC}/common/log_line.h"
+    "${SRC}/common/panel.h"
     "${SRC}/common/sdl_version.h"
     "${SRC}/common/utf8.h")
 target_include_directories(dtvr_common INTERFACE "${SRC}")
@@ -43,6 +44,15 @@ add_library(dtvr_stereo_math STATIC
     "${SRC}/stereo/eye_camera.cpp")
 target_link_libraries(dtvr_stereo_math PUBLIC dtvr_common)
 dtvr_defaults(dtvr_stereo_math)
+
+# Where the interface is in the headset, and the cursor's picture (src/ui): portable too.
+add_library(dtvr_ui_layout STATIC
+    "${SRC}/ui/cursor_image.h"
+    "${SRC}/ui/cursor_image.cpp"
+    "${SRC}/ui/panel_layout.h"
+    "${SRC}/ui/panel_layout.cpp")
+target_link_libraries(dtvr_ui_layout PUBLIC dtvr_common)
+dtvr_defaults(dtvr_ui_layout)
 
 # Finding the functions the game reads its settings with (src/gamedata): the search is portable, the hooks are not.
 add_library(dtvr_gamedata_search STATIC
@@ -141,6 +151,7 @@ if(WIN32)
         "${imgui_SOURCE_DIR}/imgui_tables.cpp"
         "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
         "${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp"
+        "${imgui_SOURCE_DIR}/backends/imgui_impl_sdlgpu3.cpp"
         "${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp")
     target_include_directories(imgui SYSTEM PUBLIC "${imgui_SOURCE_DIR}")
     target_link_libraries(imgui PUBLIC sdl3_dll)
@@ -166,10 +177,14 @@ if(WIN32)
         "${SRC}/xr/headset.h"
         "${SRC}/xr/headset.cpp"
         "${SRC}/xr/headset_frame.cpp"
-        "${SRC}/xr/eye_swapchain.h"
-        "${SRC}/xr/eye_swapchain.cpp"
         "${SRC}/xr/image_copier.h"
         "${SRC}/xr/image_copier.cpp"
+        "${SRC}/xr/swapchain.h"
+        "${SRC}/xr/swapchain.cpp"
+        "${SRC}/ui/interface_mirror.h"
+        "${SRC}/ui/interface_mirror.cpp"
+        "${SRC}/ui/interface_hooks.h"
+        "${SRC}/ui/interface_hooks.cpp"
         "${SRC}/stereo/stereo_view.h"
         "${SRC}/stereo/stereo_view.cpp"
         "${SRC}/stereo/render_hook.h"
@@ -189,8 +204,8 @@ if(WIN32)
     target_compile_definitions(dtvr_mod PRIVATE DTVR_VERSION_TEXT="${PROJECT_VERSION}")
     # SDL's headers only: the mod calls SDL through the game's table and the real SDL it loads, never links it.
     target_include_directories(dtvr_mod SYSTEM PRIVATE "${sdl3_SOURCE_DIR}/include" "${sdl3_dynapi_SOURCE_DIR}")
-    target_link_libraries(dtvr_mod PRIVATE dtvr_common dtvr_stereo_math dtvr_gamedata_search openxr_loader
-                          minhook)
+    target_link_libraries(dtvr_mod PRIVATE dtvr_common dtvr_stereo_math dtvr_ui_layout dtvr_gamedata_search
+                          openxr_loader minhook)
     dtvr_defaults(dtvr_mod)
     add_custom_command(TARGET dtvr_mod POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SDL3_DLL}" "$<TARGET_FILE_DIR:dtvr_mod>")
@@ -235,7 +250,8 @@ if(DTVR_BUILD_TESTS)
     enable_testing()
     file(GLOB DTVR_TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/tests/*.cpp")
     add_executable(dtvr_tests ${DTVR_TEST_SOURCES})
-    target_link_libraries(dtvr_tests PRIVATE dtvr_common dtvr_launcher_core dtvr_stereo_math dtvr_gamedata_search)
+    target_link_libraries(dtvr_tests PRIVATE dtvr_common dtvr_launcher_core dtvr_stereo_math dtvr_ui_layout
+                          dtvr_gamedata_search)
     if(WIN32)
         target_sources(dtvr_tests PRIVATE "${CMAKE_SOURCE_DIR}/tests/windows/hook_test.cpp")
         target_link_libraries(dtvr_tests PRIVATE minhook)
@@ -270,7 +286,7 @@ if(DTVR_BUILD_TESTS)
         add_executable(dtvr_fake_game "${CMAKE_SOURCE_DIR}/tests/fake_game/fake_game.cpp")
         set_target_properties(dtvr_fake_game PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tests")
         target_include_directories(dtvr_fake_game PRIVATE "${CMAKE_SOURCE_DIR}/tests")
-        target_link_libraries(dtvr_fake_game PRIVATE dtvr_stereo_math sdl3_dll)
+        target_link_libraries(dtvr_fake_game PRIVATE dtvr_stereo_math dtvr_ui_layout imgui sdl3_dll)
         dtvr_defaults(dtvr_fake_game)
         # The preview copies SDL3.dll to where the fake game finds it.
         add_dependencies(dtvr_fake_game dtvr_mod dtvr_fake_headset dtvr_launcher_preview)

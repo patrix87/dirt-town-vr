@@ -40,6 +40,13 @@ each part is built:
 
   The headset sets the rhythm: each frame begins, and waits, where the game asks for its window image or draws the scene,
   whichever comes first. The window shows the left eye, stretched.
+- **Interface:** the game draws its menus, dialogs and HUD last, with Dear ImGui, onto the image of its window. The mod
+  repeats each of those SDL calls at once in commands of its own, which draw on a transparent picture of the window's
+  size (`src/ui/interface_mirror.cpp`). So the monitor keeps its interface, and the headset gets one without the scene.
+  The OpenXR runtime shows it as a panel fixed in the room, 1.8 m wide, 1.5 m ahead of where the player last recentered;
+  it draws panels sharper than a picture inside the eyes' images would be. The mouse cursor is a second, small panel
+  just in front, at the mouse's place in the window. It is there when the game shows Windows' cursor; in play the game
+  hides that one and may draw its own, which is part of the interface. Both also show without a scene, as while loading.
 - **The camera in a cab:** the game knows where every cab is, also of new and modded machines, so its own camera is
   used as it is. The mod only keeps the driver's seat still, by changing `seat_travel` to 0 as the game reads its
   machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values it is
@@ -65,9 +72,13 @@ each part is built:
 | `src/mod/game_gpu.h`, `src/mod/game_gpu.cpp` | the Direct3D 12 objects inside SDL's GPU device and textures |
 | `src/xr/openxr_d3d12.h` | OpenXR's headers for Direct3D 12, and owning handles for its objects |
 | `src/xr/headset.h`, `src/xr/headset.cpp` | the OpenXR session on the game's queue: connecting, following its state, ending |
-| `src/xr/headset_frame.cpp` | the headset's frames: waiting for each, where the eyes will be, showing their pictures |
-| `src/xr/eye_swapchain.h`, `src/xr/eye_swapchain.cpp` | the images of one eye that the OpenXR runtime shows |
+| `src/xr/headset_frame.cpp` | the headset's frames: waiting for each, where the eyes will be, showing the pictures and panels |
+| `src/xr/swapchain.h`, `src/xr/swapchain.cpp` | the images of one picture, an eye's or a panel's, that the OpenXR runtime shows |
 | `src/xr/image_copier.h`, `src/xr/image_copier.cpp` | copying images on the game's queue |
+| `src/ui/interface_mirror.h`, `src/ui/interface_mirror.cpp` | the game's interface as a picture of its own, and the panels for it and the cursor |
+| `src/ui/interface_hooks.h`, `src/ui/interface_hooks.cpp` | the SDL functions the game draws its interface with, repeated for that picture |
+| `src/ui/panel_layout.h`, `src/ui/panel_layout.cpp` | where the interface and the cursor are in the room (unit tested) |
+| `src/ui/cursor_image.h`, `src/ui/cursor_image.cpp` | the cursor's picture, a white arrow with a black edge (unit tested) |
 | `src/stereo/stereo_view.h`, `src/stereo/stereo_view.cpp` | one frame in the headset: the game's renderer once for each eye, and both pictures |
 | `src/stereo/render_hook.h`, `src/stereo/render_hook.cpp` | the hooks on the game's renderer and its resize function |
 | `src/stereo/renderer_finder.h`, `src/stereo/renderer_finder.cpp` | finding the game's renderer while the game runs |
@@ -79,7 +90,8 @@ each part is built:
 | `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |
 | `src/gamedata/named_reader.h`, `src/gamedata/named_reader.cpp` | finding the function that reads a setting, by the settings' names (unit tested) |
 | `src/common/geometry.h` | vectors, rotations and matrices |
-| `src/common/eye_view.h` | where an eye is and what it sees |
+| `src/common/eye_view.h` | where an eye is and what it sees, and where the player last recentered |
+| `src/common/panel.h` | a flat picture that hangs in the room |
 | `src/common/log_line.h` | the text of one log line (unit tested) |
 | `src/common/sdl_version.h` | SDL's packed version number as text (unit tested) |
 | `src/common/utf8.h` | file paths to and from UTF-8 text |
@@ -101,7 +113,8 @@ each part is built:
 | `tests/gamedata_test.cpp` | the unit tests of the search for the game's setting readers |
 | `tests/windows/hook_test.cpp` | MinHook on a function with AVX instructions, as the game has |
 | `tests/stereo_test.cpp` | the unit tests of the stereo view's maths |
-| `tests/fake_game/fake_game.cpp` | a stand-in for the game, with a renderer like the game's; ctest runs it flat and in VR |
+| `tests/ui_test.cpp` | the unit tests of the panels' places and the cursor's picture |
+| `tests/fake_game/fake_game.cpp` | a stand-in for the game, with a renderer and an interface like the game's; ctest runs it flat and in VR |
 | `tests/fake_headset/fake_headset.h`, `tests/fake_headset/fake_headset.cpp` | an OpenXR runtime for tests: a headset nobody wears |
 | `tools/smoke_test.py` | calls the built mod's entry point as the game does, without the game; run by CI |
 | `tools/run_game.py` | starts Dirt Town with the mod from a build folder, for testing in the game |

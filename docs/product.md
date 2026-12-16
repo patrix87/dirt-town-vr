@@ -91,7 +91,12 @@ Kept up to date during the sprint, so work can resume after an interruption. Bra
 **Goal:** the game's menus, dialogs and HUD can be read and used in the headset, with a mouse cursor that is easy to
 see.
 
-Steps: [ ] how the game draws its interface and both mods show it, [ ] the rest is planned from that.
+Decided: the monitor keeps its interface, and the headset shows the same on a panel fixed in the room, as Laffer's mod
+does. In play that panel also has the HUD. Size and distance are set after the first headset test.
+
+Steps: [x] how the game draws its interface and both mods show it, [x] the interface on a panel, [x] a large mouse
+cursor in front of it, [ ] headset test: text easy to read, clicks land where the cursor points, the HUD not in the way,
+[ ] changes from that test.
 
 ## Product Backlog
 

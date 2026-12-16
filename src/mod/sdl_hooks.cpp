@@ -8,17 +8,21 @@
 #include "mod/game_gpu.h"
 #include "mod/log.h"
 #include "stereo/stereo_view.h"
+#include "ui/interface_hooks.h"
+#include "ui/interface_mirror.h"
 
 namespace dtvr {
 namespace {
 
 struct HookState {
     int sdlVersion = 0;
-    SdlTable sdl;  // as it was before these hooks
+    SdlTable realSdl;  // without any hooks
+    SdlTable sdl;      // as it was before these hooks
 
     SDL_GPUDevice *device = nullptr;  // the device the headset runs on; nullptr: flat
     DWORD thread = 0;                 // the one that created it, and draws
-    stereo::StereoView view;
+    ui::InterfaceMirror interfaceMirror;
+    stereo::StereoView view{interfaceMirror};
 };
 
 HookState &state() {
@@ -44,7 +48,8 @@ void startHeadset(SDL_GPUDevice *device) {
         log::write("the game does not draw with Direct3D 12; it stays flat");
         return;
     }
-    if (hooks.view.start(device, queue.Get(), hooks.sdl)) {
+    if (hooks.view.start(device, queue.Get(), hooks.realSdl)) {
+        hooks.interfaceMirror.start(device, hooks.realSdl);
         hooks.thread = GetCurrentThreadId();
         hooks.device = device;
     }
@@ -66,6 +71,7 @@ void SDLCALL destroyDevice(SDL_GPUDevice *device) {
     HookState &hooks = state();
     if (device != nullptr && device == hooks.device) {
         hooks.view.stop();
+        hooks.interfaceMirror.stop();
         hooks.device = nullptr;
     }
     hooks.sdl.SDL_DestroyGPUDevice(device);
@@ -140,6 +146,8 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     gamedata::holdDriverSeats();
     HookState &hooks = state();
     hooks.sdlVersion = sdlVersion;
+    hooks.realSdl = game;
+    ui::installInterfaceHooks(game, hooks.interfaceMirror);
     hooks.sdl = game;
     game.SDL_CreateGPUDevice = &createDevice;
     game.SDL_CreateGPUDeviceWithProperties = &createDeviceWithProperties;

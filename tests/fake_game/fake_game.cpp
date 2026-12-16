@@ -15,6 +15,8 @@
 #include <string_view>
 #include <windows.h>
 #include <SDL3/SDL.h>
+#include <imgui.h>
+#include <backends/imgui_impl_sdlgpu3.h>
 #include "fake_headset/fake_headset.h"
 #include "stereo/game_camera.h"
 
@@ -26,6 +28,7 @@ constexpr int kSkipped = 77;
 constexpr int kFrames = 200;  // the mod watches candidates for the game's functions for 90 of them
 constexpr int kWindowSize = 64;
 constexpr double kCameraX = 10.0;
+constexpr ImU32 kSheet = IM_COL32(0, 0, 255, 128);
 
 // Looks along -z, so the eyes are apart along x.
 constexpr GameCamera kCamera{.position = {kCameraX, 2.0, 5.0, 0.0},
@@ -107,6 +110,22 @@ __declspec(noinline) void drawScene(Game &game, SDL_GPUCommandBuffer *commands, 
     render(&game, commands, nullptr, &camera, time, nullptr);
 }
 
+// As the game does: with Dear ImGui, onto the image of the window. A half transparent blue sheet.
+void drawInterface(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *window) {
+    ImGui_ImplSDLGPU3_NewFrame();
+    ImGui::NewFrame();
+    ImGui::GetBackgroundDrawList()->AddRectFilled({0.0f, 0.0f}, ImGui::GetIO().DisplaySize, kSheet);
+    ImGui::Render();
+    ImGui_ImplSDLGPU3_PrepareDrawData(ImGui::GetDrawData(), commands);
+    SDL_GPUColorTargetInfo target{};
+    target.texture = window;
+    target.load_op = SDL_GPU_LOADOP_LOAD;
+    target.store_op = SDL_GPU_STOREOP_STORE;
+    SDL_GPURenderPass *pass = SDL_BeginGPURenderPass(commands, &target, 1, nullptr);
+    ImGui_ImplSDLGPU3_RenderDrawData(ImGui::GetDrawData(), commands, pass);
+    SDL_EndGPURenderPass(pass);
+}
+
 bool drawFrame(Game &game, float time) {
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(game.device);
     SDL_GPUTexture *window = nullptr;
@@ -125,6 +144,9 @@ bool drawFrame(Game &game, float time) {
         blit.destination.h = kWindowSize;
         SDL_BlitGPUTexture(commands, &blit);
     }
+    if (window != nullptr) {
+        drawInterface(commands, window);
+    }
     return SDL_SubmitGPUCommandBuffer(commands);
 }
 
@@ -134,10 +156,18 @@ bool open(Game &game) {
         return false;
     }
     resize(&game, kWindowSize, kWindowSize, 1.0f);
-    return game.picture != nullptr;
+    ImGui::CreateContext();
+    ImGui::GetIO().IniFilename = nullptr;
+    ImGui::GetIO().DisplaySize = {kWindowSize, kWindowSize};
+    ImGui_ImplSDLGPU3_InitInfo backend;
+    backend.Device = game.device;
+    backend.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(game.device, game.window);
+    return ImGui_ImplSDLGPU3_Init(&backend) && game.picture != nullptr;
 }
 
 void close(const Game &game) {
+    ImGui_ImplSDLGPU3_Shutdown();
+    ImGui::DestroyContext();
     SDL_ReleaseGPUTexture(game.device, game.picture);
     SDL_ReleaseWindowFromGPUDevice(game.device, game.window);
     SDL_DestroyWindow(game.window);
@@ -159,6 +189,30 @@ bool eyesAreRight() {
     }
     std::printf("fake_game: %d pictures, left %08x, right %08x\n", pictures(), pixel(0), pixel(1));
     return pixel(0) == kRed && pixel(1) == kGreen;
+}
+
+// The interface hangs ahead as a half transparent panel, and the cursor at the mouse, in front of it.
+bool interfaceIsRight() {
+    constexpr std::uint32_t kBlue = 0x80800000;  // premultiplied
+    HMODULE const headset = GetModuleHandleW(L"dtvr_fake_headset.dll");
+    const auto panels = reinterpret_cast<decltype(&fakeHeadsetPanels)>(GetProcAddress(headset, "fakeHeadsetPanels"));
+    const auto panel = reinterpret_cast<decltype(&fakeHeadsetPanel)>(GetProcAddress(headset, "fakeHeadsetPanel"));
+    if (panels == nullptr || panel == nullptr || panels() == 0) {
+        std::puts("fake_game: FAILED: the headset was shown no interface");
+        return false;
+    }
+    FakePanel sheet;
+    panel(0, &sheet);
+    std::printf("fake_game: %d panels; interface %08x, %g x %g m at %g %g %g\n", panels(), sheet.pixel, sheet.width,
+                sheet.height, sheet.x, sheet.y, sheet.z);
+    bool right = sheet.pixel == kBlue && sheet.width == sheet.height && sheet.x == 0.0f && sheet.z < -1.0f;
+    if (panels() == 2) {  // the real mouse decides where the cursor is, and whether it is over the window
+        FakePanel cursor;
+        panel(1, &cursor);
+        std::printf("fake_game: cursor %g m wide at %g %g %g\n", cursor.width, cursor.x, cursor.y, cursor.z);
+        right = right && cursor.width < sheet.width && cursor.z > sheet.z;
+    }
+    return right;
 }
 
 // Like the game's function that reads a machine's data: the mod finds it by these names.
@@ -200,7 +254,7 @@ int play(bool headset, const char *logFile) {
             return fail("frame");
         }
     }
-    const bool shown = (!headset || eyesAreRight()) && seatIsStill();
+    const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill();
     close(game);
     const bool logged =
         logSays(logFile, headset ? "stereo: 100 x 110 pixels per eye" : "headset: not connected; the game stays flat");

@@ -41,6 +41,7 @@ void Headset::stop() {
     copier_.wait();
     copier_ = {};
     eyes_ = {};
+    panels_ = {};
     room_.reset();
     session_.reset();
     instance_.reset();

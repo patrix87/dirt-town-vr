@@ -39,7 +39,8 @@ struct Runtime {
     ComPtr<ID3D12CommandQueue> queue;
     std::queue<XrSessionState> states;
     std::vector<Swapchain> swapchains;  // handles are their places, counted from 1
-    std::array<std::uint32_t, 2> shown{};
+    std::array<XrSwapchain, 2> shown{};
+    std::vector<XrCompositionLayerQuad> panels;  // of the last frame
     XrTime time = 1;
     int pictures = 0;
 };
@@ -242,20 +243,27 @@ XrResult XRAPI_CALL releaseImage(XrSwapchain swapchain, const XrSwapchainImageRe
     return XR_SUCCESS;
 }
 
-XrResult XRAPI_CALL endFrame(XrSession /*session*/, const XrFrameEndInfo *info) {
-    if (info->layerCount == 0) {
-        return XR_SUCCESS;
-    }
-    const auto *layer = reinterpret_cast<const XrCompositionLayerProjection *>(*info->layers);
-    const std::span views(layer->views, layer->viewCount);
-    if (layer->type != XR_TYPE_COMPOSITION_LAYER_PROJECTION || views.size() != runtime().shown.size()) {
-        return XR_ERROR_LAYER_INVALID;
+bool showEyes(const XrCompositionLayerProjection &layer) {
+    const std::span views(layer.views, layer.viewCount);
+    if (layer.type != XR_TYPE_COMPOSITION_LAYER_PROJECTION || views.size() != runtime().shown.size()) {
+        return false;
     }
     for (std::size_t i = 0; i < views.size(); i++) {
-        runtime().shown.at(i) =
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(views[i].subImage.swapchain));
+        runtime().shown.at(i) = views[i].subImage.swapchain;
     }
     runtime().pictures++;
+    return true;
+}
+
+XrResult XRAPI_CALL endFrame(XrSession /*session*/, const XrFrameEndInfo *info) {
+    runtime().panels.clear();
+    for (const XrCompositionLayerBaseHeader *layer : std::span(info->layers, info->layerCount)) {
+        if (layer->type == XR_TYPE_COMPOSITION_LAYER_QUAD) {
+            runtime().panels.push_back(*reinterpret_cast<const XrCompositionLayerQuad *>(layer));
+        } else if (!showEyes(*reinterpret_cast<const XrCompositionLayerProjection *>(layer))) {
+            return XR_ERROR_LAYER_INVALID;
+        }
+    }
     return XR_SUCCESS;
 }
 
@@ -317,25 +325,17 @@ XrResult XRAPI_CALL getFunction(XrInstance /*instance*/, const char *name, PFN_x
     return *function == nullptr ? XR_ERROR_FUNCTION_UNSUPPORTED : XR_SUCCESS;
 }
 
-}  // namespace
-
-extern "C" __declspec(dllexport) XrResult XRAPI_CALL
-xrNegotiateLoaderRuntimeInterface(const XrNegotiateLoaderInfo * /*loader*/, XrNegotiateRuntimeRequest *request) {
-    request->runtimeInterfaceVersion = XR_CURRENT_LOADER_RUNTIME_VERSION;
-    // NOLINTNEXTLINE(bugprone-signed-bitwise): inside OpenXR's version macro
-    request->runtimeApiVersion = XR_CURRENT_API_VERSION;
-    request->getInstanceProcAddr = &getFunction;
-    return XR_SUCCESS;
-}
-
-int fakeHeadsetPictures() {
-    return runtime().pictures;
+// With red in the lowest byte, from one with blue there.
+std::uint32_t swapRedAndBlue(std::uint32_t pixel) {
+    constexpr std::uint32_t kGreenAndAlpha = 0xFF00FF00;
+    constexpr std::uint32_t kLowest = 0xFF;
+    constexpr unsigned int kToThird = 16;  // bits
+    return (pixel & kGreenAndAlpha) | ((pixel & kLowest) << kToThird) | ((pixel >> kToThird) & kLowest);
 }
 
 // Copies the image into memory the processor can read, and waits for it.
-std::uint32_t fakeHeadsetPixel(int eye) {
+std::uint32_t topLeftPixel(const Swapchain &swapchain) {
     const Runtime &headset = runtime();
-    const Swapchain &swapchain = headset.swapchains.at(headset.shown.at(static_cast<std::size_t>(eye)) - 1);
     ID3D12Resource *image = swapchain.images.at(swapchain.released).Get();
     const D3D12_RESOURCE_DESC description = image->GetDesc();
     D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
@@ -393,5 +393,38 @@ std::uint32_t fakeHeadsetPixel(int eye) {
         std::memcpy(&pixel, memory, sizeof pixel);
         readable->Unmap(0, nullptr);
     }
-    return pixel;
+    return description.Format == DXGI_FORMAT_B8G8R8A8_UNORM_SRGB ? swapRedAndBlue(pixel) : pixel;
+}
+
+}  // namespace
+
+extern "C" __declspec(dllexport) XrResult XRAPI_CALL
+xrNegotiateLoaderRuntimeInterface(const XrNegotiateLoaderInfo * /*loader*/, XrNegotiateRuntimeRequest *request) {
+    request->runtimeInterfaceVersion = XR_CURRENT_LOADER_RUNTIME_VERSION;
+    // NOLINTNEXTLINE(bugprone-signed-bitwise): inside OpenXR's version macro
+    request->runtimeApiVersion = XR_CURRENT_API_VERSION;
+    request->getInstanceProcAddr = &getFunction;
+    return XR_SUCCESS;
+}
+
+int fakeHeadsetPictures() {
+    return runtime().pictures;
+}
+
+std::uint32_t fakeHeadsetPixel(int eye) {
+    return topLeftPixel(swapchainOf(runtime().shown.at(static_cast<std::size_t>(eye))));
+}
+
+int fakeHeadsetPanels() {
+    return static_cast<int>(runtime().panels.size());
+}
+
+void fakeHeadsetPanel(int index, FakePanel *panel) {
+    const XrCompositionLayerQuad &shown = runtime().panels.at(static_cast<std::size_t>(index));
+    *panel = {.x = shown.pose.position.x,
+              .y = shown.pose.position.y,
+              .z = shown.pose.position.z,
+              .width = shown.size.width,
+              .height = shown.size.height,
+              .pixel = topLeftPixel(swapchainOf(shown.subImage.swapchain))};
 }

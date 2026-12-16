@@ -19,6 +19,7 @@ using SDL_iOSAnimationCallback = void *;
 // Every SDL function, under its own name. The order is the list in SDL's own SDL_dynapi_procs.h, which only ever grows
 // at the end.
 struct SdlTable {
+// NOLINTNEXTLINE(bugprone-macro-parentheses): the arguments are the parts of a declaration, not of an expression
 #define SDL_DYNAPI_PROC(result, name, parameters, arguments, returns) result(SDLCALL *name) parameters = nullptr;
 #include <SDL_dynapi_procs.h>
 #undef SDL_DYNAPI_PROC
