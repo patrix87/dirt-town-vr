@@ -90,8 +90,8 @@ class StereoView {
     std::optional<TrackingOrigin> origin_;
 
     Settings settings_;
-    Hotkey recenterKey_{VK_F7};
-    Hotkey horizonKey_{VK_F8};
+    Hotkey recenterKey_{VK_F5};
+    Hotkey horizonKey_{VK_F6};
     CabView cabView_;
 
     // This frame.

@@ -118,12 +118,13 @@ Branch: `sprint-8-camera`, on top of sprint 7.
 
 **Goal:** the player can choose a view that stays level, and a driver's seat that bounces, and the choice is kept.
 
-Decided: F8 switches the horizon in the game; the seat is an option in the launcher only, as the game reads it once, when
-it loads its machines. The game is known to use F1 and F9, Steam F12 and Shift+Tab. Not built: a Native mode apart from
-Cab locked. The mod uses the game's own cab camera, so the two are the same until the cab view is held still against the
-mouse and the bucket, which needs the cab's own place and turn.
+Decided: F5 recenters (F7 until sprint 7) and F6 switches the horizon in the game. The game is known to use F1, F8 (debug
+dump) and F9 (record), Steam F12 (screenshot) and Shift+Tab. The seat is an option in the launcher only, as the game
+reads it once, when it loads its machines. Not built: a Native mode apart from Cab locked. The mod uses the game's own
+cab camera, so the two are the same until the cab view is held still against the mouse and the bucket, which needs the
+cab's own place and turn.
 
-Steps: [x] settings file, [x] level horizon and F8, [x] options in the launcher, [ ] headset test: F8 on a slope in a cab,
+Steps: [x] settings file, [x] level horizon and F6, [x] options in the launcher, [ ] headset test: F6 on a slope in a cab,
 on foot and in third person.
 
 ## Product Backlog
@@ -157,7 +158,7 @@ Done:
 - **Launcher MVP** (sprint 2): finds the game in Steam's libraries, shows what is missing and starts the game with the
   mod, without writing to the game's folder. Tested by the product owner.
 - **OpenXR session** (sprint 3): the headset connects with the game, or the log says why not. Tested with a Valve Index.
-- **Stereo view** (sprint 4): the game in the headset in 3D, looking around, recenter with F7, culling that follows the
+- **Stereo view** (sprint 4): the game in the headset in 3D, looking around, recenter with a key, culling that follows the
   headset. Tested with a Valve Index.
 - **The headset's resolution and the cab's camera** (sprint 5): each eye has the resolution SteamVR asks for, outlines
   keep their width, the view leans with the cab and the driver's seat stays still. Tested with a Valve Index.

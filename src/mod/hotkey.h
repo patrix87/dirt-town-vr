@@ -1,5 +1,6 @@
 // hotkey.h - a key of the mod on the keyboard.
-// The game is known to use F1 and F9, and Steam F12 and Shift+Tab (2026-12-16): the mod's keys stay clear of those.
+// The game is known to use F1, F8 (debug dump) and F9 (record), and Steam F12 (screenshot) and Shift+Tab (2026-12-16):
+// the mod's keys stay clear of those.
 #pragma once
 
 namespace dtvr {

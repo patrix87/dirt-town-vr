@@ -52,7 +52,7 @@ void drawTitle(const std::string &version) {
 // Whether the player changed one.
 bool drawSettings(Settings &settings) {
     ImGui::Spacing();
-    bool changed = ImGui::Checkbox("Level horizon: the view does not lean (F8 in the game)", &settings.levelHorizon);
+    bool changed = ImGui::Checkbox("Level horizon: the view does not lean (F6 in the game)", &settings.levelHorizon);
     changed = ImGui::Checkbox("The driver's seat bounces", &settings.seatTravel) || changed;
     return changed;
 }
