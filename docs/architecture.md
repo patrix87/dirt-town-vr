@@ -51,6 +51,10 @@ each part is built:
   used as it is. The mod only keeps the driver's seat still, by changing `seat_travel` to 0 as the game reads its
   machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values it is
   called with. Whether the view turns to the bucket is an option in the game's menu.
+- **Level horizon:** an option; the game's camera loses its roll before the eyes are placed, and in a cab its pitch too
+  (`src/stereo/steady_camera.cpp`). A cab is told by the camera's near distance.
+- **Settings:** `DirtTownVR.ini` beside the mod, read when the game starts. The launcher writes it, and the mod when the
+  player changes a setting in the game (`src/common/settings.h`).
 - **Axes:** world and room have x right, y up and -z forward, in metres. The room turns, tilts and leans with the
   game's camera. Where the head was at the last recenter stands for the game's camera. Depth is reversed, matrices are
   column by column (`src/common/geometry.h`).
@@ -67,6 +71,7 @@ each part is built:
 | `src/mod/dllmain.cpp` | the DLL entry point; starts nothing (Windows calls it under the loader lock) |
 | `src/mod/sdl_entry.cpp` | `SDL_DYNAPI_entry`: where the game loads the mod; starts the log, has the real SDL fill the table |
 | `src/mod/real_sdl.h`, `src/mod/real_sdl.cpp` | loading the real SDL and its two functions the mod needs |
+| `src/mod/hotkey.h`, `src/mod/hotkey.cpp` | a key of the mod on the keyboard |
 | `src/mod/log.h`, `src/mod/log.cpp` | the log file, `DirtTownVR.log`: timestamped, flushed per line, any thread |
 | `src/mod/module_paths.h`, `src/mod/module_paths.cpp` | where the mod and the game are on disk |
 | `src/mod/sdl_table.h` | the game's table of SDL functions |
@@ -89,6 +94,7 @@ each part is built:
 | `src/stereo/call_inspector.h`, `src/stereo/call_inspector.cpp`, `src/stereo/call_thunks.asm` | watching the calls of game functions of unknown signature |
 | `src/stereo/game_camera.h`, `src/stereo/game_camera.cpp` | the game's camera and view block: recognising them, replacing the matrices (unit tested) |
 | `src/stereo/eye_camera.h`, `src/stereo/eye_camera.cpp` | the camera and matrices of an eye, from the game's camera and the headset (unit tested) |
+| `src/stereo/steady_camera.h`, `src/stereo/steady_camera.cpp` | telling a cab from other views, and the level horizon (unit tested) |
 | `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |
 | `src/gamedata/named_reader.h`, `src/gamedata/named_reader.cpp` | finding the function that reads a setting, by the settings' names (unit tested) |
 | `src/common/geometry.h` | vectors, rotations and matrices |
@@ -96,6 +102,7 @@ each part is built:
 | `src/common/panel.h` | a flat picture that hangs in the room |
 | `src/common/log_line.h` | the text of one log line (unit tested) |
 | `src/common/sdl_version.h` | SDL's packed version number as text (unit tested) |
+| `src/common/settings.h` | what the player can choose, and the file it is kept in (unit tested) |
 | `src/common/text_file.h` | reading a whole text file |
 | `src/common/utf8.h` | file paths to and from UTF-8 text |
 | `src/launcher/key_values.h`, `src/launcher/key_values.cpp` | parser of Valve's KeyValues format, Steam's file format |
@@ -106,7 +113,7 @@ each part is built:
 | `src/launcher/vr_runtime.h`, `src/launcher/vr_runtime.cpp` | the name of the VR software, from its OpenXR manifest (unit tested) |
 | `src/launcher/report.h`, `src/launcher/report.cpp` | the text of the report for support (unit tested) |
 | `src/launcher/launcher_status.h`, `src/launcher/launcher_status.cpp` | what the launcher knows before starting, and the checklist the player sees (unit tested) |
-| `src/launcher/launcher_view.h`, `src/launcher/launcher_view.cpp` | the launcher's look: title, checklist, error text and buttons, with Dear ImGui |
+| `src/launcher/launcher_view.h`, `src/launcher/launcher_view.cpp` | the launcher's look: title, checklist, settings, error text and buttons, with Dear ImGui |
 | `src/launcher/launcher_window.h`, `src/launcher/launcher_window.cpp` | opening, drawing and closing the launcher's window, with SDL 3 |
 | `src/launcher/main.cpp` | the launcher's entry point: keeps the checklist current, starts the game with the mod, saves the report |
 | `tests/common_test.cpp` | the unit tests of `src/common` |

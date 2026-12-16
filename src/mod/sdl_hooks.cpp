@@ -4,9 +4,11 @@
 #include <memory>
 #include <windows.h>
 #include <MinHook.h>
+#include "common/settings.h"
 #include "gamedata/driver_seat.h"
 #include "mod/game_gpu.h"
 #include "mod/log.h"
+#include "mod/module_paths.h"
 #include "stereo/stereo_view.h"
 #include "ui/interface_hooks.h"
 #include "ui/interface_mirror.h"
@@ -16,8 +18,9 @@ namespace {
 
 struct HookState {
     int sdlVersion = 0;
-    SdlTable realSdl;  // without any hooks
-    SdlTable sdl;      // as it was before these hooks
+    Settings settings;  // as the player left them
+    SdlTable realSdl;   // without any hooks
+    SdlTable sdl;       // as it was before these hooks
 
     SDL_GPUDevice *device = nullptr;  // the device the headset runs on; nullptr: flat
     DWORD thread = 0;                 // the one that created it, and draws
@@ -48,7 +51,7 @@ void startHeadset(SDL_GPUDevice *device) {
         log::write("the game does not draw with Direct3D 12; it stays flat");
         return;
     }
-    if (hooks.view.start(device, queue.Get(), hooks.realSdl)) {
+    if (hooks.view.start(device, queue.Get(), hooks.realSdl, hooks.settings)) {
         hooks.interfaceMirror.start(device, hooks.realSdl);
         hooks.thread = GetCurrentThreadId();
         hooks.device = device;
@@ -143,8 +146,13 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
         log::info("no hooks on the game ({}); it stays flat", MH_StatusToString(status));
         return;
     }
-    gamedata::holdDriverSeats();
     HookState &hooks = state();
+    hooks.settings = loadSettings(modFolder() / kSettingsFile);
+    log::info("settings: level horizon {}, the driver's seat bounces {}", hooks.settings.levelHorizon ? "on" : "off",
+              hooks.settings.seatTravel ? "on" : "off");
+    if (!hooks.settings.seatTravel) {
+        gamedata::holdDriverSeats();
+    }
     hooks.sdlVersion = sdlVersion;
     hooks.realSdl = game;
     ui::installInterfaceHooks(game, hooks.interfaceMirror);

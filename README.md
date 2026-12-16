@@ -19,12 +19,14 @@ folder's name is left out. Read it, then add it to your bug report.
 In the headset:
 
 - **F7** recenters the view.
+- **F8** switches between a view that leans with the cab and one that keeps the horizon level.
 - The game's menus and HUD hang in front of you as a large panel, with a large mouse cursor. F7 brings the panel back in
   front of you when you have turned away from it.
 - The picture has the resolution your VR software asks for; change it there, for example in SteamVR's video settings.
 - For a still view, switch off "Cab follows the bucket" and "Chase follows the bucket" in the game's own settings.
 
-To update, replace the folder; to remove the mod, delete it. Started from Steam, the game runs without the mod.
+The launcher has the settings: the level horizon, and whether the driver's seat bounces. To update, unzip the new version
+over the old one, which keeps them; to remove the mod, delete its folder. Started from Steam, the game runs without the mod.
 
 ## Acknowledgements
 

@@ -33,6 +33,7 @@ add_library(dtvr_common INTERFACE
     "${SRC}/common/log_line.h"
     "${SRC}/common/panel.h"
     "${SRC}/common/sdl_version.h"
+    "${SRC}/common/settings.h"
     "${SRC}/common/text_file.h"
     "${SRC}/common/utf8.h")
 target_include_directories(dtvr_common INTERFACE "${SRC}")
@@ -42,7 +43,9 @@ add_library(dtvr_stereo_math STATIC
     "${SRC}/stereo/game_camera.h"
     "${SRC}/stereo/game_camera.cpp"
     "${SRC}/stereo/eye_camera.h"
-    "${SRC}/stereo/eye_camera.cpp")
+    "${SRC}/stereo/eye_camera.cpp"
+    "${SRC}/stereo/steady_camera.h"
+    "${SRC}/stereo/steady_camera.cpp")
 target_link_libraries(dtvr_stereo_math PUBLIC dtvr_common)
 dtvr_defaults(dtvr_stereo_math)
 
@@ -169,6 +172,8 @@ if(WIN32)
         "${SRC}/mod/sdl_entry.cpp"
         "${SRC}/mod/real_sdl.h"
         "${SRC}/mod/real_sdl.cpp"
+        "${SRC}/mod/hotkey.h"
+        "${SRC}/mod/hotkey.cpp"
         "${SRC}/mod/log.h"
         "${SRC}/mod/log.cpp"
         "${SRC}/mod/module_paths.h"

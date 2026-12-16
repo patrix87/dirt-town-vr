@@ -8,11 +8,14 @@
 #include <optional>
 #include <span>
 #include <d3d12.h>
+#include "common/settings.h"
+#include "mod/hotkey.h"
 #include "mod/sdl_table.h"
 #include "stereo/eye_camera.h"
 #include "stereo/game_camera.h"
 #include "stereo/renderer_finder.h"
 #include "stereo/resize_finder.h"
+#include "stereo/steady_camera.h"
 #include "ui/interface_mirror.h"
 #include "xr/headset.h"
 
@@ -47,7 +50,7 @@ class StereoView {
     explicit StereoView(ui::InterfaceMirror &mirror) : interface_(mirror) {}
 
     // False without a headset: nothing else does anything then.
-    bool start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl);
+    bool start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl, const Settings &settings);
     void stop();
 
     // The game asks for its next window image, with the command buffer that will show it.
@@ -71,7 +74,7 @@ class StereoView {
   private:
     const xr::EyeViews *beginFrame();
     void endFrame();
-    void recenterOnKey(const xr::EyeViews &views);
+    void handleKeys(const xr::EyeViews &views);
     bool drawEye(RenderFunction original, const RenderCall &call, const EyeView &view, std::size_t index);
     bool keepImage(SDL_GPUCommandBuffer *commands, std::size_t index);
     bool prepareEyeTextures(const SDL_GPUTextureCreateInfo &like);
@@ -85,6 +88,11 @@ class StereoView {
     RendererFinder finder_;
     ResizeFinder resizeFinder_;
     std::optional<TrackingOrigin> origin_;
+
+    Settings settings_;
+    Hotkey recenterKey_{VK_F7};
+    Hotkey horizonKey_{VK_F8};
+    CabView cabView_;
 
     // This frame.
     const xr::EyeViews *views_ = nullptr;
@@ -110,8 +118,7 @@ class StereoView {
     std::size_t replacements_ = 0;  // matrices, in the eye being drawn
     bool windowSubmitted_ = false;
     bool sceneSubmitted_ = false;
-    bool recenterHeld_ = false;  // the key is down
-    bool described_ = false;     // the first stereo frame is in the log
+    bool described_ = false;  // the first stereo frame is in the log
 };
 
 }  // namespace dtvr::stereo

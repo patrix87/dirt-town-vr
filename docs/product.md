@@ -112,13 +112,27 @@ need when a player has a problem.
 
 Steps: [x] OpenXR runtime in the checklist, [x] the report with the mod's log, [ ] the product owner's look at it.
 
+### Sprint 8: level horizon
+
+Branch: `sprint-8-camera`, on top of sprint 7.
+
+**Goal:** the player can choose a view that stays level, and a driver's seat that bounces, and the choice is kept.
+
+Decided: F8 switches the horizon in the game; the seat is an option in the launcher only, as the game reads it once, when
+it loads its machines. The game is known to use F1 and F9, Steam F12 and Shift+Tab. Not built: a Native mode apart from
+Cab locked. The mod uses the game's own cab camera, so the two are the same until the cab view is held still against the
+mouse and the bucket, which needs the cab's own place and turn.
+
+Steps: [x] settings file, [x] level horizon and F8, [x] options in the launcher, [ ] headset test: F8 on a slope in a cab,
+on foot and in third person.
+
 ## Product Backlog
 
 In order. Each item is refined when it comes up, not before. The current sprint's item is in "Current sprint".
 
 1. **Menus, dialogs and HUD in VR**, with a visible mouse cursor.
-2. **Camera modes**: Native, Horizon locked and Cab locked, with seat travel on or off. Cab locked is the default. To
-   look into: the view also shifts a little at some angles and in first person, perhaps because of how the figure is
+2. **Camera modes**: the rest of them, with the cab's own place and turn, so that Native and Cab locked differ. To look
+   into: the view also shifts a little at some angles and in first person, perhaps because of how the figure is
    rigged; and DirtTownVR's camera position, which is very stable.
 3. **On foot comfort.**
 

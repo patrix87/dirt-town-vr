@@ -1,0 +1,20 @@
+// hotkey.h - a key of the mod on the keyboard.
+// The game is known to use F1 and F9, and Steam F12 and Shift+Tab (2026-12-16): the mod's keys stay clear of those.
+#pragma once
+
+namespace dtvr {
+
+class Hotkey {
+  public:
+    // A Windows virtual key code.
+    explicit Hotkey(int key) : key_(key) {}
+
+    // Once for each time it is pushed down while the game has the keyboard. To be asked every frame.
+    bool pressed();
+
+  private:
+    int key_;
+    bool held_ = false;
+};
+
+}  // namespace dtvr

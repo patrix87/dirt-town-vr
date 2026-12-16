@@ -49,6 +49,14 @@ void drawTitle(const std::string &version) {
     ImGui::TextColored(kFaintText, "Version %s", version.c_str());
 }
 
+// Whether the player changed one.
+bool drawSettings(Settings &settings) {
+    ImGui::Spacing();
+    bool changed = ImGui::Checkbox("Level horizon: the view does not lean (F8 in the game)", &settings.levelHorizon);
+    changed = ImGui::Checkbox("The driver's seat bounces", &settings.seatTravel) || changed;
+    return changed;
+}
+
 bool drawStartButton(bool enabled, float height) {
     ImGui::BeginDisabled(!enabled);
     ImGui::PushStyleColor(ImGuiCol_Text, kBackground);
@@ -89,6 +97,11 @@ void applyStyle(float displayScale) {
     style.FontScaleDpi = displayScale;
     style.Colors[ImGuiCol_WindowBg] = kBackground;
     style.Colors[ImGuiCol_Text] = kText;
+    style.Colors[ImGuiCol_FrameBg] = kRaised;
+    style.Colors[ImGuiCol_FrameBgHovered] = kRaised;
+    style.Colors[ImGuiCol_FrameBgActive] = kRaised;
+    style.Colors[ImGuiCol_CheckboxSelectedBg] = kRaised;
+    style.Colors[ImGuiCol_CheckMark] = kYellow;
     style.Colors[ImGuiCol_Button] = kYellow;
     style.Colors[ImGuiCol_ButtonHovered] = kYellowHovered;
     style.Colors[ImGuiCol_ButtonActive] = kYellowPressed;
@@ -103,7 +116,7 @@ void applyStyle(float displayScale) {
     }
 }
 
-LauncherAction drawLauncher(const LauncherView &view) {
+LauncherAction drawLauncher(LauncherView &view) {
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->Pos);
     ImGui::SetNextWindowSize(viewport->Size);
@@ -119,9 +132,10 @@ LauncherAction drawLauncher(const LauncherView &view) {
         ImGui::TextWrapped("%s", view.problem.c_str());
         ImGui::PopStyleColor();
     }
+    const bool changed = drawSettings(view.settings);
     const LauncherAction action = drawButtons(canStart(view.status));
     ImGui::End();
-    return action;
+    return changed ? LauncherAction::SaveSettings : action;
 }
 
 }  // namespace dtvr::launcher

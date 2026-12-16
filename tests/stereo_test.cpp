@@ -7,6 +7,7 @@
 #include <vector>
 #include "stereo/eye_camera.h"
 #include "stereo/game_camera.h"
+#include "stereo/steady_camera.h"
 
 using dtvr::EyeView;
 using dtvr::Matrix4;
@@ -197,4 +198,42 @@ TEST(camera_is_told_from_other_memory) {
     GameCamera odd = gameCamera(0.0f);
     odd.pitch = 2.0f;
     CHECK(!dtvr::stereo::plausible(odd));
+}
+
+TEST(level_horizon_takes_out_the_lean) {
+    GameCamera leaning = kCamera;
+    leaning.yaw = 1.0f;
+    leaning.roll = 0.5f;
+    const GameCamera outside = dtvr::stereo::withLevelHorizon(leaning, false);
+    CHECK(outside.roll == 0.0f && outside.pitch == leaning.pitch && outside.yaw == leaning.yaw);
+    const GameCamera cab = dtvr::stereo::withLevelHorizon(leaning, true);
+    CHECK(cab.roll == 0.0f && cab.pitch == 0.0f && cab.yaw == leaning.yaw);
+
+    // The player's own head still tilts the view.
+    const auto eye = dtvr::stereo::eyeCamera(cab, {}, eyeAt({}, dtvr::aboutBack(0.1)), 1.5);
+    CHECK_NEAR(eye.camera.roll, 0.1, kTolerance);
+}
+
+TEST(cab_view_ignores_a_short_change) {
+    constexpr double kCabNear = 0.05;
+    constexpr double kOutsideNear = 0.3;
+    constexpr int kShort = 20;  // frames at 100 per second
+    constexpr int kLong = 50;
+    dtvr::stereo::CabView view;
+    int frame = 0;
+    const auto after = [&](int frames, double nearM) {
+        bool inCab = false;
+        for (int i = 0; i < frames; i++) {
+            constexpr double kFrameTime = 0.01;  // seconds
+            frame++;
+            inCab = view.update(nearM, frame * kFrameTime);
+        }
+        return inCab;
+    };
+    CHECK(after(1, kCabNear));  // at once at the start
+    CHECK(after(kShort, kOutsideNear));
+    CHECK(after(kShort, kCabNear));
+    CHECK(after(kShort, kOutsideNear));  // the first change does not count any more
+    CHECK(!after(kLong, kOutsideNear));
+    CHECK(after(kLong, kCabNear));
 }

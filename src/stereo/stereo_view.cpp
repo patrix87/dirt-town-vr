@@ -2,29 +2,23 @@
 // and the interface to the headset once the game has sent its commands to the graphics card.
 #include "stereo/stereo_view.h"
 #include <algorithm>
-#include <windows.h>
 #include "mod/game_gpu.h"
 #include "mod/log.h"
+#include "mod/module_paths.h"
 #include "stereo/render_hook.h"
 
 namespace dtvr::stereo {
 namespace {
 
-constexpr int kRecenterKey = VK_F7;
-
 Uint64 area(const SDL_GPUTextureCreateInfo &info) {
     return static_cast<Uint64>(info.width) * info.height;
 }
 
-bool gameHasKeyboard() {
-    DWORD process = 0;
-    GetWindowThreadProcessId(GetForegroundWindow(), &process);
-    return process == GetCurrentProcessId();
-}
-
 }  // namespace
 
-bool StereoView::start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl) {
+bool StereoView::start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl,
+                       const Settings &settings) {
+    settings_ = settings;
     device_ = device;
     sdl_ = sdl;
     return headset_.start(queue);
@@ -60,20 +54,24 @@ const xr::EyeViews *StereoView::beginFrame() {
     if (!headset_.inFrame()) {
         views_ = headset_.beginFrame();
         if (views_ != nullptr) {
-            recenterOnKey(*views_);
+            handleKeys(*views_);
         }
     }
     return views_;
 }
 
-void StereoView::recenterOnKey(const xr::EyeViews &views) {
-    constexpr unsigned int kDown = 0x8000;
-    const bool held = (static_cast<unsigned int>(GetAsyncKeyState(kRecenterKey)) & kDown) != 0 && gameHasKeyboard();
-    if (!origin_ || (held && !recenterHeld_)) {
+void StereoView::handleKeys(const xr::EyeViews &views) {
+    if (recenterKey_.pressed() || !origin_) {
         origin_ = originAt(views[0], views[1]);
         log::write("stereo: recentered");
     }
-    recenterHeld_ = held;
+    if (horizonKey_.pressed()) {
+        settings_.levelHorizon = !settings_.levelHorizon;
+        log::write(settings_.levelHorizon ? "stereo: level horizon" : "stereo: the view leans with the cab");
+        if (!saveSettings(modFolder() / kSettingsFile, settings_)) {
+            log::write("stereo: the settings could not be saved");
+        }
+    }
 }
 
 void StereoView::submitted(SDL_GPUCommandBuffer *commands) {
@@ -156,9 +154,14 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
         return;
     }
     resizeFinder_.rendererCalled(from, call.renderer, static_cast<double>(sceneImage_.width) / sceneImage_.height);
+    const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
+    const bool inCab = cabView_.update(static_cast<double>(call.camera->nearM), now);
+    const GameCamera camera = settings_.levelHorizon ? withLevelHorizon(*call.camera, inCab) : *call.camera;
+    RenderCall steady = call;
+    steady.camera = &camera;
     // The left eye last: the game then shows it in its window.
-    const bool right = drawEye(original, call, (*views)[1], 1);
-    const bool left = drawEye(original, call, (*views)[0], 0);
+    const bool right = drawEye(original, steady, (*views)[1], 1);
+    const bool left = drawEye(original, steady, (*views)[0], 0);
     followRenderers(call.renderer);
     if (right && left) {
         sceneCommands_ = static_cast<SDL_GPUCommandBuffer *>(call.commands);

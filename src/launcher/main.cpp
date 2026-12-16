@@ -5,6 +5,7 @@
 #include <string>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#include "common/settings.h"
 #include "common/text_file.h"
 #include "common/utf8.h"
 #include "launcher/game_start.h"
@@ -62,13 +63,22 @@ std::string saveReport(const LauncherStatus &status, const std::filesystem::path
 
 // Shows the window until the player closes it or the game has started.
 void run(LauncherWindow &window, const std::filesystem::path &modDll) {
-    LauncherView view{.status = currentStatus(modDll), .version = DTVR_VERSION_TEXT, .problem = {}};
+    const std::filesystem::path settingsFile = modDll.parent_path() / dtvr::kSettingsFile;
+    LauncherView view{.status = currentStatus(modDll),
+                      .settings = dtvr::loadSettings(settingsFile),
+                      .version = DTVR_VERSION_TEXT,
+                      .problem = {}};
     Uint64 checked = SDL_GetTicks();
     LauncherAction action = LauncherAction::None;
     while (window.frame([&] { action = drawLauncher(view); })) {
         if (SDL_GetTicks() - checked >= kStatusEveryMs) {
             view.status = currentStatus(modDll);
             checked = SDL_GetTicks();
+        }
+        if (action == LauncherAction::SaveSettings) {
+            view.problem = dtvr::saveSettings(settingsFile, view.settings)
+                               ? std::string()
+                               : "could not write " + dtvr::utf8(settingsFile);
         }
         if (action == LauncherAction::SaveReport) {
             view.problem = saveReport(view.status, modDll);
