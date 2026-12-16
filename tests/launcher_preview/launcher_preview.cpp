@@ -58,9 +58,13 @@ bool savePreview(const LauncherView &view, const char *file) {
 }
 
 bool savePreviews() {
-    const LauncherView ready{
-        .status = {.gameFolder = "game", .steamRunning = true, .modPresent = true}, .version = "1.2.3", .problem = {}};
-    const LauncherView notReady{.status = {.gameFolder = {}, .steamRunning = false, .modPresent = true},
+    const LauncherView ready{.status = {.game = dtvr::launcher::SteamGame{.folder = "game", .build = "1"},
+                                        .steamRunning = true,
+                                        .modPresent = true,
+                                        .vrRuntime = "SteamVR"},
+                             .version = "1.2.3",
+                             .problem = {}};
+    const LauncherView notReady{.status = {.game = {}, .steamRunning = false, .modPresent = true, .vrRuntime = {}},
                                 .version = "1.2.3",
                                 .problem = "could not start dirttown.exe (Windows error 5)"};
     return savePreview(ready, "launcher_ready.png") && savePreview(notReady, "launcher_not_ready.png");

@@ -55,8 +55,10 @@ each part is built:
   game's camera. Where the head was at the last recenter stands for the game's camera. Depth is reversed, matrices are
   column by column (`src/common/geometry.h`).
 - **Launcher:** finds the game in Steam's libraries and starts it with `SDL3_DYNAMIC_API` naming the mod in the
-  launcher's own folder. Nothing is written to the game folder. Its logic is portable and unit tested; the registry,
-  the process start and the window are platform code.
+  launcher's own folder. Nothing is written to the game folder. It names the active OpenXR runtime, found where the
+  mod's OpenXR loader looks for it, and saves a report for support on request: one text file beside the launcher with
+  the versions, the checklist, the VR software and the mod's log, without the player's user folder. Its logic is
+  portable and unit tested; the registry, the process start and the window are platform code.
 
 ## Source map
 
@@ -94,15 +96,19 @@ each part is built:
 | `src/common/panel.h` | a flat picture that hangs in the room |
 | `src/common/log_line.h` | the text of one log line (unit tested) |
 | `src/common/sdl_version.h` | SDL's packed version number as text (unit tested) |
+| `src/common/text_file.h` | reading a whole text file |
 | `src/common/utf8.h` | file paths to and from UTF-8 text |
 | `src/launcher/key_values.h`, `src/launcher/key_values.cpp` | parser of Valve's KeyValues format, Steam's file format |
 | `src/launcher/steam_library.h`, `src/launcher/steam_library.cpp` | finding a game in Steam's libraries |
 | `src/launcher/game_start.h`, `src/launcher/game_start.cpp` | how the game is started with the mod: executable, folder, environment |
 | `src/launcher/windows_steam.h`, `src/launcher/windows_steam.cpp` | Windows: Steam's registry keys, starting the game's process |
+| `src/launcher/windows_system.h`, `src/launcher/windows_system.cpp` | Windows: the active OpenXR runtime and its layers, the Windows version, the graphics cards |
+| `src/launcher/vr_runtime.h`, `src/launcher/vr_runtime.cpp` | the name of the VR software, from its OpenXR manifest (unit tested) |
+| `src/launcher/report.h`, `src/launcher/report.cpp` | the text of the report for support (unit tested) |
 | `src/launcher/launcher_status.h`, `src/launcher/launcher_status.cpp` | what the launcher knows before starting, and the checklist the player sees (unit tested) |
-| `src/launcher/launcher_view.h`, `src/launcher/launcher_view.cpp` | the launcher's look: title, checklist, error text and start button, with Dear ImGui |
+| `src/launcher/launcher_view.h`, `src/launcher/launcher_view.cpp` | the launcher's look: title, checklist, error text and buttons, with Dear ImGui |
 | `src/launcher/launcher_window.h`, `src/launcher/launcher_window.cpp` | opening, drawing and closing the launcher's window, with SDL 3 |
-| `src/launcher/main.cpp` | the launcher's entry point: keeps the checklist current and starts the game with the mod |
+| `src/launcher/main.cpp` | the launcher's entry point: keeps the checklist current, starts the game with the mod, saves the report |
 | `tests/common_test.cpp` | the unit tests of `src/common` |
 | `tests/launcher_test.cpp` | the unit tests of the launcher's portable code |
 | `tests/launcher_preview/launcher_preview.cpp` | draws the launcher's view into PNG files without a window, to look at it and as a test |

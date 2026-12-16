@@ -12,6 +12,10 @@ with what changed in each, are on the [releases page](https://github.com/patrix8
 2. With Steam running, open `Dirt Town VR.exe`. It finds Dirt Town by itself and says if anything is missing.
 3. Press **Start Dirt Town**.
 
+If something does not work, press **Save a report** in the launcher. It writes `DirtTownVR-report.txt` beside the
+launcher, with the mod's log, your versions of Windows and the game, your graphics card and your VR software. Your user
+folder's name is left out. Read it, then add it to your bug report.
+
 In the headset:
 
 - **F7** recenters the view.

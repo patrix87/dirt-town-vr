@@ -33,6 +33,7 @@ add_library(dtvr_common INTERFACE
     "${SRC}/common/log_line.h"
     "${SRC}/common/panel.h"
     "${SRC}/common/sdl_version.h"
+    "${SRC}/common/text_file.h"
     "${SRC}/common/utf8.h")
 target_include_directories(dtvr_common INTERFACE "${SRC}")
 
@@ -71,11 +72,17 @@ add_library(dtvr_launcher_core STATIC
     "${SRC}/launcher/game_start.h"
     "${SRC}/launcher/game_start.cpp"
     "${SRC}/launcher/launcher_status.h"
-    "${SRC}/launcher/launcher_status.cpp")
+    "${SRC}/launcher/launcher_status.cpp"
+    "${SRC}/launcher/vr_runtime.h"
+    "${SRC}/launcher/vr_runtime.cpp"
+    "${SRC}/launcher/report.h"
+    "${SRC}/launcher/report.cpp")
 if(WIN32)
     target_sources(dtvr_launcher_core PRIVATE
         "${SRC}/launcher/windows_steam.h"
-        "${SRC}/launcher/windows_steam.cpp")
+        "${SRC}/launcher/windows_steam.cpp"
+        "${SRC}/launcher/windows_system.h"
+        "${SRC}/launcher/windows_system.cpp")
     target_link_libraries(dtvr_launcher_core PRIVATE advapi32)
 endif()
 target_link_libraries(dtvr_launcher_core PUBLIC dtvr_common)

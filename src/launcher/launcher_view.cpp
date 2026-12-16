@@ -17,6 +17,7 @@ constexpr float kDotColumn = 20.0f;  // from the left of the dot to its text
 
 // Dark earth with the yellow of the machines.
 constexpr ImVec4 kBackground{0.11f, 0.10f, 0.09f, 1.0f};
+constexpr ImVec4 kRaised{0.18f, 0.17f, 0.15f, 1.0f};
 constexpr ImVec4 kText{0.93f, 0.91f, 0.87f, 1.0f};
 constexpr ImVec4 kFaintText{0.60f, 0.57f, 0.52f, 1.0f};
 constexpr ImVec4 kYellow{0.95f, 0.70f, 0.13f, 1.0f};
@@ -38,7 +39,7 @@ void drawStatusLine(const StatusLine &line) {
     const ImVec2 centre{corner.x + radius, corner.y + ImGui::GetTextLineHeight() * 0.5f};
     ImGui::GetWindowDrawList()->AddCircleFilled(centre, radius, ImGui::GetColorU32(line.ready ? kGreen : kRed));
     ImGui::SetCursorScreenPos({corner.x + scaled(kDotColumn), corner.y});
-    ImGui::TextUnformatted(line.text.c_str());
+    ImGui::TextWrapped("%s", line.text.c_str());
 }
 
 void drawTitle(const std::string &version) {
@@ -48,16 +49,32 @@ void drawTitle(const std::string &version) {
     ImGui::TextColored(kFaintText, "Version %s", version.c_str());
 }
 
-// At the bottom of the window, over its whole width.
-bool drawStartButton(bool enabled) {
-    const float height = scaled(kButtonHeight);
-    ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ImGui::GetStyle().WindowPadding.y - height);
+bool drawStartButton(bool enabled, float height) {
     ImGui::BeginDisabled(!enabled);
     ImGui::PushStyleColor(ImGuiCol_Text, kBackground);
     const bool pressed = ImGui::Button("Start Dirt Town", {-1.0f, height});
     ImGui::PopStyleColor();
     ImGui::EndDisabled();
     return pressed;
+}
+
+// At the bottom of the window, over its whole width, the one for the report below the one to start.
+LauncherAction drawButtons(bool canStart) {
+    const ImGuiStyle &style = ImGui::GetStyle();
+    const float height = scaled(kButtonHeight);
+    ImGui::SetCursorPosY(ImGui::GetWindowHeight() - style.WindowPadding.y - ImGui::GetFrameHeight() -
+                         style.ItemSpacing.y - height);
+    const bool start = drawStartButton(canStart, height);
+    ImGui::PushStyleColor(ImGuiCol_Button, kBackground);
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kRaised);
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, kBackground);
+    ImGui::PushStyleColor(ImGuiCol_Text, kFaintText);
+    const bool report = ImGui::Button("Something wrong? Save a report", {-1.0f, 0.0f});
+    ImGui::PopStyleColor(4);
+    if (start) {
+        return LauncherAction::Start;
+    }
+    return report ? LauncherAction::SaveReport : LauncherAction::None;
 }
 
 }  // namespace
@@ -86,7 +103,7 @@ void applyStyle(float displayScale) {
     }
 }
 
-bool drawLauncher(const LauncherView &view) {
+LauncherAction drawLauncher(const LauncherView &view) {
     const ImGuiViewport *viewport = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(viewport->Pos);
     ImGui::SetNextWindowSize(viewport->Size);
@@ -102,9 +119,9 @@ bool drawLauncher(const LauncherView &view) {
         ImGui::TextWrapped("%s", view.problem.c_str());
         ImGui::PopStyleColor();
     }
-    const bool start = drawStartButton(canStart(view.status));
+    const LauncherAction action = drawButtons(canStart(view.status));
     ImGui::End();
-    return start;
+    return action;
 }
 
 }  // namespace dtvr::launcher

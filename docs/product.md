@@ -86,7 +86,12 @@ no-VR launcher for SimHub players).
 
 ## Current sprint
 
-Kept up to date during the sprint, so work can resume after an interruption. Branch: `sprint-6-ui`.
+Kept up to date during the sprint, so work can resume after an interruption. While an increment waits for its headset
+test, the next one is built on a branch on top of it, with work that can be tested without a headset.
+
+### Sprint 6: interface, waiting for the headset test
+
+Branch: `sprint-6-ui`. The build to test is in `dist/sprint-6-test`.
 
 **Goal:** the game's menus, dialogs and HUD can be read and used in the headset, with a mouse cursor that is easy to
 see.
@@ -98,6 +103,15 @@ Steps: [x] how the game draws its interface and both mods show it, [x] the inter
 cursor in front of it, [ ] headset test: text easy to read, clicks land where the cursor points, the HUD not in the way,
 [ ] changes from that test.
 
+### Sprint 7: launcher
+
+Branch: `sprint-7-launcher`, on top of sprint 6.
+
+**Goal:** the launcher says which VR software will show the game, or that none is set up, and saves one file with all we
+need when a player has a problem.
+
+Steps: [x] OpenXR runtime in the checklist, [x] the report with the mod's log, [ ] the product owner's look at it.
+
 ## Product Backlog
 
 In order. Each item is refined when it comes up, not before. The current sprint's item is in "Current sprint".
@@ -107,7 +121,6 @@ In order. Each item is refined when it comes up, not before. The current sprint'
    look into: the view also shifts a little at some angles and in first person, perhaps because of how the figure is
    rigged; and DirtTownVR's camera position, which is very stable.
 3. **On foot comfort.**
-4. **Launcher: runtime check and log collection.**
 
 Bugs, to fix later:
 
