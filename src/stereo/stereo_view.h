@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <optional>
 #include <span>
-#include <SDL3/SDL_gpu.h>
 #include <d3d12.h>
+#include "mod/sdl_table.h"
 #include "stereo/eye_camera.h"
 #include "stereo/game_camera.h"
 #include "stereo/renderer_finder.h"
@@ -15,15 +15,6 @@
 #include "xr/headset.h"
 
 namespace dtvr::stereo {
-
-// The real SDL's functions the mod itself calls.
-struct SdlGpu {
-    decltype(&SDL_CreateGPUTexture) createTexture = nullptr;
-    decltype(&SDL_ReleaseGPUTexture) releaseTexture = nullptr;
-    decltype(&SDL_BeginGPUCopyPass) beginCopyPass = nullptr;
-    decltype(&SDL_CopyGPUTextureToTexture) copyTexture = nullptr;
-    decltype(&SDL_EndGPUCopyPass) endCopyPass = nullptr;
-};
 
 // The game's scene renderer. The last argument is a second command buffer for the post-processing.
 using RenderFunction = void (*)(void *renderer, void *commands, void *world, const GameCamera *camera, float time,
@@ -51,7 +42,7 @@ struct RenderCall {
 class StereoView {
   public:
     // False without a headset: nothing else does anything then.
-    bool start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlGpu &sdl);
+    bool start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl);
     void stop();
 
     // The game asks for its next window image, with the command buffer that will show it.
@@ -83,7 +74,7 @@ class StereoView {
     void followRenderers(void *renderer);
 
     SDL_GPUDevice *device_ = nullptr;
-    SdlGpu sdl_;
+    SdlTable sdl_;
     xr::Headset headset_;
     RendererFinder finder_;
     ResizeFinder resizeFinder_;

@@ -32,7 +32,7 @@ bool gameHasKeyboard() {
 
 }  // namespace
 
-bool StereoView::start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlGpu &sdl) {
+bool StereoView::start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl) {
     device_ = device;
     sdl_ = sdl;
     return headset_.start(queue);
@@ -198,12 +198,12 @@ bool StereoView::keepImage(SDL_GPUCommandBuffer *commands, std::size_t index) {
     if (target_ == nullptr || !prepareEyeTextures(textureInfo(target_))) {
         return false;
     }
-    SDL_GPUCopyPass *pass = sdl_.beginCopyPass(commands);
+    SDL_GPUCopyPass *pass = sdl_.SDL_BeginGPUCopyPass(commands);
     const SDL_GPUTextureLocation from{.texture = target_, .mip_level = 0, .layer = 0, .x = 0, .y = 0, .z = 0};
     const SDL_GPUTextureLocation into{
         .texture = eyeTextures_.at(index), .mip_level = 0, .layer = 0, .x = 0, .y = 0, .z = 0};
-    sdl_.copyTexture(pass, &from, &into, eyeTextureInfo_.width, eyeTextureInfo_.height, 1, false);
-    sdl_.endCopyPass(pass);
+    sdl_.SDL_CopyGPUTextureToTexture(pass, &from, &into, eyeTextureInfo_.width, eyeTextureInfo_.height, 1, false);
+    sdl_.SDL_EndGPUCopyPass(pass);
     return true;
 }
 
@@ -224,7 +224,7 @@ bool StereoView::prepareEyeTextures(const SDL_GPUTextureCreateInfo &like) {
     eyeTextureInfo_.layer_count_or_depth = 1;
     eyeTextureInfo_.num_levels = 1;
     for (SDL_GPUTexture *&texture : eyeTextures_) {
-        texture = sdl_.createTexture(device_, &eyeTextureInfo_);
+        texture = sdl_.SDL_CreateGPUTexture(device_, &eyeTextureInfo_);
     }
     if (eyeTextures_[0] == nullptr || eyeTextures_[1] == nullptr) {
         log::info("stereo: no textures of {} x {} for the eyes", like.width, like.height);
@@ -238,7 +238,7 @@ bool StereoView::prepareEyeTextures(const SDL_GPUTextureCreateInfo &like) {
 void StereoView::releaseEyeTextures() {
     for (SDL_GPUTexture *&texture : eyeTextures_) {
         if (texture != nullptr) {
-            sdl_.releaseTexture(device_, texture);
+            sdl_.SDL_ReleaseGPUTexture(device_, texture);
             texture = nullptr;
         }
     }
