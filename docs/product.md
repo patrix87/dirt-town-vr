@@ -91,7 +91,7 @@ test, the next one is built on a branch on top of it, with work that can be test
 
 ### Sprint 6: interface, waiting for the headset test
 
-Branch: `sprint-6-ui`. The build to test is in `dist/headset-test`, with sprint 7 in it.
+Branch: `sprint-6-ui`. The build to test is in `dist/headset-test`, with sprints 7 and 8 in it.
 
 **Goal:** the game's menus, dialogs and HUD can be read and used in the headset, with a mouse cursor that is easy to
 see.
