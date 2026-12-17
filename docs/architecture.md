@@ -74,13 +74,16 @@ each part is built:
     (`src/stereo/look_around.cpp`), as an option. It turns as far as the game turns its own camera against the seat, so
     the game's sensitivity, inverted axes and limits count; but only while the player does it, and only in the direction
     the player does it, sideways or up and down (`src/stereo/look_input.cpp`), as a bending loader turns that camera by
-    itself. The game can give the right stick to a control instead: the mod sees that when the stick is up or down for a
-    quarter of a second and the camera does not tilt. The mouse does not count while a button is held, as it works a
-    control then, nor while the game shows a cursor. Recentering looks ahead again, and so does pushing in the left
-    stick, the game's own button for it.
-  - *The bucket:* the game's option "Cab follows the bucket" would turn and tilt its camera just when the stick works
-    the bucket. So the mod changes `cab.follow_share` to 0 as the game reads it (`src/gamedata/bucket_follow.cpp`), and
-    the option does nothing.
+    itself. The game can give the right stick to a control instead, such as the bucket: when the stick is up or down,
+    the camera has to tilt by more than 3.7 degrees in a quarter of a second to count as the player's. By itself it
+    tilted by up to 3.3, as it lags behind a machine that pitches, and about 1.7 with the bucket. What was followed
+    until that is clear is taken back. The mouse does not count while a button is held, as it works a control then, nor
+    while the game shows a cursor. Recentering looks ahead again, and so does pushing in the left stick, the game's own
+    button for it.
+  - *The bucket:* the game's cab camera also follows it up and down, seen in the large loader by up to 19 degrees, just
+    when the stick works it. The mod changes `cab.follow_share` to 0 as the game reads it
+    (`src/gamedata/bucket_follow.cpp`), so "Cab follows the bucket" does nothing with the mod. The large loader's half
+    turn to the side is in the game's code and stays, but the view does not follow it.
   - *Without a driver*, which a mod may leave out, the view is the game's camera, and the log says which it is.
   - *The seat's bounce:* the driver sits on the part that bounces, so the mod changes `seat_travel` to 0 as the game reads
     its machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values

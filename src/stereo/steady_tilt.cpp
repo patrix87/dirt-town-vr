@@ -19,7 +19,7 @@ GameCamera SteadyTilt::update(const GameCamera &game, LookInput &input, double n
         return game;
     }
     const double tilted = frame.pitch - last_->pitch;
-    if (input.update(tilted, now).tilts) {
+    if (input.update(frame.pitch, tilted, now).tilts) {
         // The player tilts the view: it goes half as far again, or half as far, until it is back at the game's camera.
         const double closer = std::min(std::fabs(apart_), std::fabs(tilted) * kCloser);
         apart_ -= std::copysign(closer, apart_);

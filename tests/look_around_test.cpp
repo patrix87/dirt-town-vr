@@ -108,7 +108,8 @@ TEST(stick_on_the_bucket_does_not_turn_the_view) {
     CHECK_NEAR(cab.shownYaw(), turned, kAtMost);
     cab.input.stickDown(1.0);
     cab.frames(kFrames, kStep, -kStep * 0.5);  // the camera tilts: the stick looks around again
-    CHECK_NEAR(cab.shownPitch(), -kFrames * kStep * 0.5, kStep);
+    constexpr double kUntilClear = 0.07;       // radians
+    CHECK_NEAR(cab.shownPitch(), -kFrames * kStep * 0.5, kUntilClear);
 }
 
 TEST(left_stick_looks_ahead_once_for_each_push) {
@@ -124,22 +125,30 @@ TEST(left_stick_looks_ahead_once_for_each_push) {
     CHECK(input.looksAhead());
 }
 
-TEST(stick_keeps_what_it_does_on_rough_ground) {
-    constexpr double kTremble = 0.0005;  // radians in a frame, there and back
-    constexpr int kFewFrames = 20;       // before the game's camera starts to follow the stick
+TEST(machine_that_pitches_does_not_tilt_the_view) {
+    constexpr double kLag = 0.05;  // radians the game's camera tilts by itself in a quarter of a second, 2.9 degrees
+    constexpr int kQuarter = 36;   // frames
+    constexpr int kSwings = 10;
     Cab cab;
     cab.frames(kRest, 0.0, 0.0);
     cab.input.stickDown(1.0);
-    cab.frames(kFewFrames, 0.0, 0.0);
-    CHECK(cab.input.stickLooks());
-    cab.frames(kFrames, 0.0, -kStep * 0.5);
-    CHECK(cab.input.stickLooks());
-    cab.frames(kLong, 0.0, 0.0);
-    CHECK(!cab.input.stickLooks());
-    for (int i = 0; i < kLong; i++) {
-        cab.frames(1, 0.0, i % 2 == 0 ? kTremble : -kTremble);
-        CHECK(!cab.input.stickLooks());
+    for (int i = 0; i < kSwings; i++) {
+        cab.frames(kQuarter, 0.0, (i % 2 == 0 ? kLag : -kLag) / kQuarter);
     }
+    CHECK(!cab.input.stickLooks());
+    CHECK_NEAR(cab.shownPitch(), 0.0, kTolerance);  // what was followed at first is taken back
+    cab.frames(kFrames, 0.0, -kStep);
+    CHECK(cab.input.stickLooks());
+}
+
+TEST(stick_still_looks_around_where_the_camera_stops) {
+    constexpr int kToTheEnd = 110;  // frames, 63 degrees
+    Cab cab;
+    cab.frames(1, 0.0, 0.0);
+    cab.input.stickDown(1.0);
+    cab.frames(kToTheEnd, 0.0, -kStep);
+    cab.frames(kLong, 0.0, 0.0);  // the game's limit
+    CHECK(cab.input.stickLooks());
 }
 
 TEST(looking_sideways_does_not_tilt_the_view) {

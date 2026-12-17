@@ -13,6 +13,8 @@ class LookInput {
     struct Looking {
         bool turns = false;
         bool tilts = false;
+        // Radians of tilt that were followed in the last moments and were not the player's after all.
+        double takeBack = 0.0;
     };
 
     // The mouse has moved to look around, by SDL's counts.
@@ -45,8 +47,9 @@ class LookInput {
         leftStick_.read(down ? 1.0 : 0.0);
     }
 
-    // For each frame. tilted: how far the game's camera has tilted since the last one, radians. now: seconds.
-    Looking update(double tilted, double now);
+    // For each frame. pitch: how far up the game's camera looks, and tilted: the change since the last frame, radians.
+    // now: seconds.
+    Looking update(double pitch, double tilted, double now);
 
     // Whether the left stick was pushed in, once for each time. To be asked every frame.
     bool looksAhead();
@@ -76,7 +79,7 @@ class LookInput {
         bool fresh_ = false;  // read in this frame
     };
 
-    void followStick(double down, double tilted, double now);
+    double followStick(double down, double pitch, double tilted, double now);
 
     Reading stickRight_;
     Reading stickDown_;
