@@ -48,7 +48,8 @@ Cab locked with seat travel off is the default. Until the player can choose, the
 - Foveated rendering.
 - Flat mode switch: a key that switches between VR and the normal flat game, with the flat game still shown in the
   headset (on a virtual screen) as well as on the monitor.
-- Hide the driver in the cockpit.
+- Hide the driver in the cab view: the same figure that the view fixed to the cab goes by, not drawn, while its place is
+  still read.
 - Right stick controls the machine by default (the game's alternate control layer), not the camera.
 - SimHub motion and force feedback, probably as a separate mod.
 
@@ -142,8 +143,13 @@ In order. Each item is refined when it comes up, not before. The current sprint'
      `cab_seat_sprung`), so the mod goes by the driver. The game draws the driver with one place and turn for the whole
      figure, and the bones apart from that (`skin_vs`: a 240 byte block, then 5120 bytes of joints), so the mouse, the
      neck and the idle movements should leave that place alone. It is the figure whose head is at the camera.
-   - *A loader that bends:* its cab view turns halfway to the bucket's half by design (`face_between`), while the driver
-     stays with the cab's half.
+   - *Following the bucket:* a loader's cab view turns halfway to the bucket's half by design (`face_between`), and the
+     option "Cab follows the bucket" (`cab_follow`) turns it too. The driver stays with the cab's half, so the view fixed
+     to the cab does neither, in a loader or an excavator. The product owner wants exactly that.
+   - *Only in the cab view:* from outside, the game leaves out the cab's inside (`inside`), and may not draw the driver
+     behind opaque glass. Nothing outside the cab view may depend on the driver.
+   - *What goes:* the part of level horizon that removes the pitch in a cab (`src/stereo/steady_camera.cpp`). Holding the
+     seat still (`src/gamedata/driver_seat.cpp`) probably stays: the driver sits on the part the seat's spring slides.
    - *To check:* whether that place really keeps still in the cab, and whether the game gives it early enough in the
      frame. If not: the group of the machine's parts that share a turn and in which the driver's head keeps its place,
      measured in each frame from what the game draws in it.
@@ -168,7 +174,8 @@ Left to the game's developers:
 
 - **A loader's cab view moves with the bucket**, with the game's "Cab follows the bucket" on or off, and also without
   the mod; an excavator's does not. The option (read at game+0x8efe4f) only decides whether the bucket is added to the
-  view, by `cab.follow_share`, and the mod setting that share to 0 did not help. The cab may tilt on its tyres.
+  view, by `cab.follow_share`, and the mod setting that share to 0 did not help. The cab may tilt on its tyres. The
+  view fixed to the cab should end this in the headset.
 
 Done:
 
@@ -186,4 +193,4 @@ Done:
 
 Later: the monitor's picture (it can be stretched while the headset is off), mirrors up close (their angle is right,
 their field of view is not), VR controllers, Linux, foveated rendering, the flat mode switch shown in the headset,
-hiding the driver in the cockpit, right stick on the machine by default, the SimHub and force feedback mod.
+hiding the driver in the cab view, right stick on the machine by default, the SimHub and force feedback mod.
