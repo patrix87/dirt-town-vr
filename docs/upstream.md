@@ -73,6 +73,10 @@ Our own findings in the game's program (build 27366926), by the names of its set
 - The seated figure has idle movements (`figure.sit_idles`, `figure.sit_look_idles`) and a setting for its eye
   (`figure.sit_eye`).
 
+The developers' modding manual (in the example mods zip on their Discord server; the README, with the game's dozer,
+hauler, truck, loader and excavator as readable examples) describes every key of a machine's file. A model's parts that
+only the cab view shows are listed there under `inside`.
+
 Others:
 
 - Telling vehicles apart by the size of their HUD panels broke with the game update of 2026-12-14. DirtTownVR now
