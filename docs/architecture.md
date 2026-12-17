@@ -30,7 +30,8 @@ each part is built:
      products of the view-projection and an object's place, which the game draws single objects with: they keep the
      projection's relation between depth and distance, which tells them from other matrices.
      The width of the game's outlines, in pixels, is in the same constants. It is made smaller by as much as things are
-     smaller in the eye's wide view; otherwise outlines stand beside thin things, such as poles, instead of around them.
+     smaller in the eye's wide view, and then to a third: the game's outline shader draws four lines beside things that
+     are thin for that width, such as distant pickets, instead of an outline around them.
   3. *The picture:* the last 8-bit image the renderer drew into is copied for each eye, with SDL's own functions, in the
      game's commands. Once the game has submitted them, both are copied into the images of the OpenXR runtime.
   4. *The size:* the game sets the size of its scene with another function, which the renderer's caller calls just before

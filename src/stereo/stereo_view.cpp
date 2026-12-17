@@ -130,7 +130,8 @@ std::span<const std::byte> StereoView::constants(std::span<const std::byte> data
     std::ranges::copy(floats, copy.begin());
     const std::size_t replaced = replacement_->apply(copy);
     if (view && replaced != 0) {
-        copy[kOutlineWidthAt] *= static_cast<float>(outlineScale_);
+        outlineWidth_ = outlineWidth(static_cast<double>(copy[kOutlineWidthAt]), pictureScale_);
+        copy[kOutlineWidthAt] = static_cast<float>(outlineWidth_);
     }
     replacements_ += replaced;
     return replaced == 0 ? data : std::as_bytes(copy);
@@ -179,13 +180,14 @@ bool StereoView::drawEye(RenderFunction original, const RenderCall &call, const 
     const EyeCamera eye = eyeCamera(*call.camera, *origin_, view, aspect);
     target_ = nullptr;
     replacement_.reset();
-    outlineScale_ = pictureScale(*call.camera, view);
+    pictureScale_ = pictureScale(*call.camera, view);
     replacements_ = 0;
     eye_ = &eye;
     original(call.renderer, call.commands, call.world, &eye.camera, call.time, call.commands);
     eye_ = nullptr;
     if (!described_) {
-        log::info("stereo: eye {}: {} matrices replaced", index, replacements_);
+        log::info("stereo: eye {}: {} matrices replaced, outlines {:.1f} pixels wide", index, replacements_,
+                  outlineWidth_);
     }
     return keepImage(static_cast<SDL_GPUCommandBuffer *>(call.commands), index);
 }

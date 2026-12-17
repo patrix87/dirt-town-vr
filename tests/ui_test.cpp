@@ -61,7 +61,7 @@ TEST(the_cursors_tip_is_where_the_mouse_is) {
 TEST(the_cursor_is_white_with_a_black_edge) {
     constexpr std::size_t kAlpha = 3;
     constexpr int kFull = 255;
-    constexpr double kEdge = 0.07;    // just inside the arrow's left edge
+    constexpr double kEdge = 0.04;    // on the arrow's left edge
     constexpr double kInside = 0.25;  // well inside
     constexpr double kOutside = 0.9;
     const CursorImage image = dtvr::ui::cursorImage();

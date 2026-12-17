@@ -100,8 +100,8 @@ Decided: the monitor keeps its interface, and the headset shows the same on a pa
 does. In play that panel also has the HUD. Size and distance are set after the first headset test.
 
 Steps: [x] how the game draws its interface and both mods show it, [x] the interface on a panel, [x] a large mouse
-cursor in front of it, [ ] headset test: text easy to read, clicks land where the cursor points, the HUD not in the way,
-[ ] changes from that test.
+cursor in front of it, [x] headset test: the interface is good, the cursor far too large, [x] a cursor of the size and
+shape of Laffer's, [ ] the product owner's look at it.
 
 ### Sprint 7: launcher
 
@@ -125,7 +125,8 @@ cab camera, so the two are the same until the cab view is held still against the
 cab's own place and turn.
 
 Steps: [x] settings file, [x] level horizon and F6, [x] options in the launcher, [ ] headset test: F6 on a slope in a cab,
-on foot and in third person.
+on foot and in third person, [x] thinner outlines, as distant pickets still had lines beside them, [ ] the product
+owner's look at them.
 
 ## Product Backlog
 

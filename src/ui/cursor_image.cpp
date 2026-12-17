@@ -13,16 +13,16 @@ struct Point {
     double y = 0.0;
 };
 
-constexpr double kOutline = 0.045;  // wide, inside the arrow's edge
+constexpr double kOutline = 2.0 / 64.0;  // wide, on each side of the arrow's edge
 
-// The usual arrow, clockwise from its tip.
+// The usual arrow, clockwise from its tip, in the proportions and the size of DirtTownVR's, which players are used to.
 constexpr std::array<Point, 7> kArrow{{{kCursorTip, kCursorTip},
-                                       {0.67, 0.63},
-                                       {0.42, 0.65},
-                                       {0.56, 0.93},
-                                       {0.42, 0.98},
-                                       {0.29, 0.70},
-                                       {kCursorTip, 0.88}}};
+                                       {30.0 / 64.0, 28.0 / 64.0},
+                                       {18.0 / 64.0, 28.0 / 64.0},
+                                       {24.0 / 64.0, 40.0 / 64.0},
+                                       {17.0 / 64.0, 43.0 / 64.0},
+                                       {11.0 / 64.0, 30.0 / 64.0},
+                                       {kCursorTip, 38.0 / 64.0}}};
 
 double distanceToLine(const Point &point, const Point &start, const Point &end) {
     const Point along{.x = end.x - start.x, .y = end.y - start.y};
@@ -69,7 +69,7 @@ CursorImage cursorImage() {
         image.at(i) = white;
         image.at(i + 1) = white;
         image.at(i + 2) = white;
-        image.at(i + 3) = coverage(depth);
+        image.at(i + 3) = coverage(depth + kOutline);
     }
     return image;
 }

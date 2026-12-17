@@ -114,7 +114,8 @@ class StereoView {
     std::array<SDL_GPUTexture *, 2> eyeTextures_{};
     SDL_GPUTextureCreateInfo eyeTextureInfo_{};
 
-    double outlineScale_ = 1.0;     // of the eye being drawn
+    double pictureScale_ = 1.0;     // of the eye being drawn
+    double outlineWidth_ = 0.0;     // the last one, in pixels
     std::size_t replacements_ = 0;  // matrices, in the eye being drawn
     bool windowSubmitted_ = false;
     bool sceneSubmitted_ = false;

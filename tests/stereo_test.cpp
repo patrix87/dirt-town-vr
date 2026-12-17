@@ -136,7 +136,14 @@ TEST(eye_leans_with_the_game) {
     CHECK_NEAR(tilted.camera.roll, leaning.roll + 0.1, kTolerance);
 }
 
-TEST(outlines_keep_their_apparent_width) {
+TEST(outlines_are_thinner_but_never_lost) {
+    constexpr double kGameWidth = 10.4;  // pixels, about the game's for a picture 2740 pixels high
+    constexpr double kScale = 0.37;      // a Valve Index
+    CHECK_NEAR(dtvr::stereo::outlineWidth(kGameWidth, kScale), kGameWidth * kScale / 3.0, kTolerance);
+    CHECK_NEAR(dtvr::stereo::outlineWidth(1.0, kScale), 1.0, kTolerance);
+}
+
+TEST(the_picture_is_smaller_in_a_wider_view) {
     // The game's view is 55 degrees high, 1.04 in tangents; the eye's is 2.1.
     constexpr double kExpected = 1.0411 / 2.1;
     CHECK_NEAR(dtvr::stereo::pictureScale(kCamera, kEye), kExpected, kTolerance);
