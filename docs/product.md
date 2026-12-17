@@ -196,10 +196,11 @@ an RTX 4090 at 2468 x 2740 pixels for each eye, graphics "ultra", on 2026-12-17,
 A frame at 144 Hz has 6.9 ms, at 120 Hz 8.3, at 90 Hz 11.1. So in Valley both the graphics card and the frames with a
 step of the world are over it at 144 Hz, and SteamVR halves the rate. To do, in this order:
 
-1. Draw fewer pixels: leave out the corners that the lenses never show (OpenXR's visibility mask), and a resolution
-   setting in the launcher for slower computers. The scene is most of the graphics card's time.
+1. A resolution setting in the launcher, for slower computers: the scene is most of the graphics card's time.
 2. One copy of each eye's picture instead of two.
 3. Give the runtime the depth as well, so it can do better when a frame is late.
+4. Leave out the corners that the lenses never show. Put last by the product owner: they differ between headsets, and it
+   relies on each runtime to report them (OpenXR's visibility mask).
 
 Not worth it: shadows once for both eyes, at most 0.3 ms.
 
