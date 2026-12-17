@@ -72,7 +72,8 @@ class LookInput {
     Reading buttons_;
     Reading leftStick_;
     std::optional<double> lookedAt_;  // when the player last did, seconds
-    std::optional<double> pushedAt_;  // since when the stick is up or down and the camera does not tilt
+    std::optional<double> pushedAt_;  // since when the stick is up or down and watched
+    double tiltedSince_ = 0.0;        // the camera, radians
     bool mouse_ = false;              // moved since the last frame
     bool stickLooks_ = true;
     bool leftStickWasIn_ = false;

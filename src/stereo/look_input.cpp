@@ -14,21 +14,31 @@ void LookInput::Reading::read(double value) {
 }
 
 // No machine tilts the game's cab camera against the seat by itself. So when the stick is up or down and the camera
-// does not tilt, the stick works a control.
+// does not tilt, the stick works a control. Judged by how far the camera has tilted over a while, as single frames
+// mislead: it starts late, stops at the game's limits, and trembles on rough ground.
 void LookInput::followStick(double down, double tilted, double now) {
-    constexpr double kPushed = 0.5;     // of the stick's way: well past the game's dead zone
-    constexpr double kTilts = 2e-4;     // radians in a frame
-    constexpr double kSurelyNot = 0.1;  // seconds
+    constexpr double kPushed = 0.5;      // of the stick's way: well past the game's dead zone
+    constexpr double kWhile = 0.25;      // seconds
+    constexpr double kFollows = 0.01;    // radians over that while, about half a degree
+    constexpr double kTrembles = 0.002;  // radians
     if (std::fabs(down) < kPushed) {
         pushedAt_.reset();
-    } else if (std::fabs(tilted) > kTilts) {
-        stickLooks_ = true;
-        pushedAt_.reset();
-    } else if (!pushedAt_) {
+        return;
+    }
+    if (!pushedAt_) {
         pushedAt_ = now;
-    } else if (now - *pushedAt_ > kSurelyNot) {
+        tiltedSince_ = 0.0;
+    }
+    tiltedSince_ += tilted;
+    if (std::fabs(tiltedSince_) > kFollows) {
+        stickLooks_ = true;
+    } else if (now - *pushedAt_ < kWhile) {
+        return;
+    } else if (std::fabs(tiltedSince_) < kTrembles) {
         stickLooks_ = false;
     }
+    pushedAt_ = now;
+    tiltedSince_ = 0.0;
 }
 
 bool LookInput::update(double tilted, double now) {

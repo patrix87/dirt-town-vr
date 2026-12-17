@@ -191,7 +191,7 @@ an RTX 4090 at 2468 x 2740 pixels for each eye, graphics "ultra", on 2026-12-17,
 | | Graphics card | of it the scene | shadows | One step of the game's world, 60 a second |
 | --- | --- | --- | --- | --- |
 | Test map | 5.4 to 6.3 ms, 8.1 | 4.0 to 4.7 ms | 0.4 to 0.5 ms | 2.7 to 5.7 ms, 8.2 |
-| Valley | 6.9 to 8.9 ms, 9.9 | 5.4 to 7.6 ms | 0.6 ms | 2.7 to 4.2 ms, 9.6 |
+| Valley, on foot and driving | 6.1 to 10.5 ms, 12.3 | 5.0 to 8.0 ms | 0.3 to 0.7 ms | 2.7 to 4.9 ms, 9.6 |
 
 A frame at 144 Hz has 6.9 ms, at 120 Hz 8.3, at 90 Hz 11.1. So in Valley both the graphics card and the frames with a
 step of the world are over it at 144 Hz, and SteamVR halves the rate. To do, in this order:

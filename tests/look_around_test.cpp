@@ -94,7 +94,7 @@ TEST(bending_loader_does_not_turn_the_view) {
 }
 
 TEST(stick_on_the_bucket_does_not_turn_the_view) {
-    constexpr double kAtMost = 0.08;  // radians, 5 degrees, until it is clear what the stick does
+    constexpr double kAtMost = 0.12;  // radians, 7 degrees, until it is clear what the stick does
     Cab cab;
     cab.frames(kRest, 0.0, 0.0);
     cab.input.stickDown(1.0);
@@ -121,6 +121,24 @@ TEST(left_stick_looks_ahead_once_for_each_push) {
     CHECK(!input.looksAhead());
     input.leftStickIn(true);
     CHECK(input.looksAhead());
+}
+
+TEST(stick_keeps_what_it_does_on_rough_ground) {
+    constexpr double kTremble = 0.0005;  // radians in a frame, there and back
+    constexpr int kFewFrames = 20;       // before the game's camera starts to follow the stick
+    Cab cab;
+    cab.frames(kRest, 0.0, 0.0);
+    cab.input.stickDown(1.0);
+    cab.frames(kFewFrames, 0.0, 0.0);
+    CHECK(cab.input.stickLooks());
+    cab.frames(kFrames, 0.0, -kStep * 0.5);
+    CHECK(cab.input.stickLooks());
+    cab.frames(kLong, 0.0, 0.0);
+    CHECK(!cab.input.stickLooks());
+    for (int i = 0; i < kLong; i++) {
+        cab.frames(1, 0.0, i % 2 == 0 ? kTremble : -kTremble);
+        CHECK(!cab.input.stickLooks());
+    }
 }
 
 TEST(ground_does_not_tilt_the_view_outside_a_cab) {
