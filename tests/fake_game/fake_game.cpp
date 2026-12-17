@@ -67,6 +67,12 @@ __declspec(noinline) void uploadView(SDL_GPUCommandBuffer *commands, const GameC
     std::ranges::copy(projection, block.begin() + kInverseAt);
     std::ranges::copy(view, block.begin() + kViewAt);
     SDL_PushGPUVertexUniformData(commands, 0, block.data(), sizeof block);
+    constexpr std::size_t kObjectFloats = 60;
+    constexpr std::size_t kJointFloats = 1280;
+    const std::array<float, kObjectFloats> object{1.0f};
+    const std::array<float, kJointFloats> joints{1.0f};
+    SDL_PushGPUVertexUniformData(commands, 0, object.data(), sizeof object);
+    SDL_PushGPUVertexUniformData(commands, 1, joints.data(), sizeof joints);
 }
 
 // With the arguments of the game's renderer.

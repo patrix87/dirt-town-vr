@@ -120,6 +120,7 @@ std::span<const std::byte> StereoView::constants(std::span<const std::byte> data
     if (eye_ == nullptr) {
         return data;
     }
+    recorder_.constants(floats, replacement_.has_value());
     if (view && !replacement_ && isViewOf(*view, eye_->camera)) {
         replacement_.emplace(*view, eyeMatrices(*eye_, depthRange(*view)));
     }
@@ -161,6 +162,9 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
     RenderCall steady = call;
     steady.camera = &camera;
     // The left eye last: the game then shows it in its window.
+    recordedGame_ = call.camera;
+    recordedCab_ = inCab;
+    recordedAt_ = now;
     const bool right = drawEye(original, steady, (*views)[1], 1);
     const bool left = drawEye(original, steady, (*views)[0], 0);
     followRenderers(call.renderer);
@@ -183,7 +187,11 @@ bool StereoView::drawEye(RenderFunction original, const RenderCall &call, const 
     pictureScale_ = pictureScale(*call.camera, view);
     replacements_ = 0;
     eye_ = &eye;
+    if (index == 1) {
+        recorder_.eyeStarted(*recordedGame_, eye.camera, recordedCab_, recordedAt_);
+    }
     original(call.renderer, call.commands, call.world, &eye.camera, call.time, call.commands);
+    recorder_.eyeEnded();
     eye_ = nullptr;
     if (!described_) {
         log::info("stereo: eye {}: {} matrices replaced, outlines {:.1f} pixels wide", index, replacements_,

@@ -15,6 +15,7 @@
 #include "stereo/game_camera.h"
 #include "stereo/renderer_finder.h"
 #include "stereo/resize_finder.h"
+#include "stereo/seat_recorder.h"
 #include "stereo/steady_camera.h"
 #include "ui/interface_mirror.h"
 #include "xr/headset.h"
@@ -93,6 +94,10 @@ class StereoView {
     Hotkey recenterKey_{VK_F5};
     Hotkey horizonKey_{VK_F6};
     CabView cabView_;
+    SeatRecorder recorder_;
+    const GameCamera *recordedGame_ = nullptr;  // during a call of the renderer
+    double recordedAt_ = 0.0;
+    bool recordedCab_ = false;
 
     // This frame.
     const xr::EyeViews *views_ = nullptr;

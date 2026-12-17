@@ -197,6 +197,8 @@ if(WIN32)
         "${SRC}/ui/interface_mirror.cpp"
         "${SRC}/ui/interface_hooks.h"
         "${SRC}/ui/interface_hooks.cpp"
+        "${SRC}/stereo/seat_recorder.h"
+        "${SRC}/stereo/seat_recorder.cpp"
         "${SRC}/stereo/stereo_view.h"
         "${SRC}/stereo/stereo_view.cpp"
         "${SRC}/stereo/render_hook.h"
