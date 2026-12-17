@@ -23,7 +23,8 @@ each part is built:
   1. *Finding the function* (`src/stereo/renderer_finder.cpp`): no addresses and no fingerprints of the game's code,
      which change with every game update. When the game uploads its view to the graphics card, the functions on the call
      stack are the candidates; they are watched for 60 frames, and the outermost one that gets a camera as its fourth
-     argument is the renderer.
+     argument is the renderer. A compiler may split a function into pieces, so watching one leaves every register and
+     the stack as they were (`src/stereo/call_thunks.asm`).
   2. *The eye's view:* the game's camera has no roll and even edges; an eye has a roll and uneven ones. So the camera
      gets the eye's place, direction and a field of view that covers it, and the matrices the game makes of it are
      replaced by the eye's exact ones wherever they go to a shader, in SDL's calls for shader constants. So are the
@@ -36,8 +37,10 @@ each part is built:
      game's commands. Once the game has submitted them, both are copied into the images of the OpenXR runtime.
   4. *The size:* the game sets the size of its scene with another function, which the renderer's caller calls just before
      it, every frame. It is found like the renderer: the functions called there are watched for 30 frames, and the one
-     given the same renderer and a size of the window's shape is it. The mod then gives it the size the OpenXR runtime
-     asks for, which has the runtime's own resolution setting in it. The window, its menus and its mouse keep theirs.
+     given the same renderer and a size of the window's shape is it. That is done in the main menu, also while the
+     headset is off: on a map the renderer is called from another place, without that function just before it. The mod
+     then gives it the size the OpenXR runtime asks for, which has the runtime's own resolution setting in it. The
+     window, its menus and its mouse keep theirs.
 
   The headset sets the rhythm: each frame begins, and waits, where the game asks for its window image or draws the scene,
   whichever comes first. The window shows the left eye, stretched.

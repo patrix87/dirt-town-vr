@@ -1,6 +1,6 @@
-// fake_headset.cpp - an OpenXR runtime for tests: a headset nobody wears. It has the functions the mod uses, always
-// wants a picture, keeps both eyes still, and lets the test read what was shown. The OpenXR loader finds it through
-// XR_RUNTIME_JSON.
+// fake_headset.cpp - an OpenXR runtime for tests: a headset nobody wears. It has the functions the mod uses, wants
+// a picture from the moment it is put on, keeps both eyes still, and lets the test read what was shown. The OpenXR
+// loader finds it through XR_RUNTIME_JSON.
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -27,6 +27,8 @@ using Microsoft::WRL::ComPtr;
 constexpr std::uint32_t kImages = 3;
 constexpr std::uint32_t kEyeWidth = 100;  // pixels
 constexpr std::uint32_t kEyeHeight = 110;
+// In frames the mod asks for, up to two for each of the game's: after the fake game has gone from its menu to its map.
+constexpr XrTime kPutOnAt = 200;
 
 struct Swapchain {
     std::array<ComPtr<ID3D12Resource>, kImages> images;
@@ -159,7 +161,7 @@ XrResult XRAPI_CALL createSpace(XrSession /*session*/, const XrReferenceSpaceCre
 XrResult XRAPI_CALL waitFrame(XrSession /*session*/, const XrFrameWaitInfo * /*info*/, XrFrameState *frame) {
     frame->predictedDisplayTime = runtime().time++;
     frame->predictedDisplayPeriod = 1;
-    frame->shouldRender = XR_TRUE;
+    frame->shouldRender = runtime().time > kPutOnAt ? XR_TRUE : XR_FALSE;
     return XR_SUCCESS;
 }
 

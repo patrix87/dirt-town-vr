@@ -149,13 +149,17 @@ SceneSize StereoView::sceneSize(const void *renderer, const SceneSize &wanted) {
 void StereoView::render(RenderFunction original, const RenderCall &call, const void *from) {
     target_ = nullptr;
     const bool scene = call.renderer == sceneRenderer_ && sceneCommands_ == nullptr;
+    if (scene) {
+        // Also while the headset is off: the game draws its main menu and its maps from different places, and the
+        // function is called just before the renderer in the menu, which comes first.
+        resizeFinder_.rendererCalled(from, call.renderer, static_cast<double>(sceneImage_.width) / sceneImage_.height);
+    }
     const xr::EyeViews *views = scene ? beginFrame() : nullptr;
     if (views == nullptr) {
         original(call.renderer, call.commands, call.world, call.camera, call.time, call.postCommands);
         followRenderers(call.renderer);
         return;
     }
-    resizeFinder_.rendererCalled(from, call.renderer, static_cast<double>(sceneImage_.width) / sceneImage_.height);
     const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
     const bool inCab = cabView_.update(static_cast<double>(call.camera->nearM), now);
     const GameCamera camera = settings_.levelHorizon ? withLevelHorizon(*call.camera, inCab) : *call.camera;
