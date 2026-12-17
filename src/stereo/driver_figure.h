@@ -12,14 +12,13 @@ namespace dtvr::stereo {
 
 class DriverFigure {
   public:
-    // The game begins to draw an eye, from this place. The game's own camera is on the driver's head. Both in the
-    // world, metres.
-    void eyeStarted(const Vector3 &eye, const Vector3 &gameCamera);
+    // The game begins to draw from its own camera's place, which is on the driver's head. In the world, metres.
+    void started(const Vector3 &gameCamera);
 
-    // The shader constants the game gives while it draws the eye.
+    // The shader constants the game gives while it draws.
     void constants(std::span<const float> data);
 
-    // The driver seen in this eye: the place between the hips and the seat, in the world, turned as the seat is, with
+    // The driver in what was drawn: the place between the hips and the seat, in the world, turned as the seat is, with
     // -z ahead. Nothing when no figure has its head at the game's camera.
     const std::optional<Pose> &driver() const {
         return driver_;
@@ -28,7 +27,6 @@ class DriverFigure {
   private:
     static constexpr std::size_t kObjectFloats = 60;  // of an object: first a matrix with the view in it, then its own
 
-    Vector3 eye_;
     Vector3 gameCamera_;
     std::array<float, kObjectFloats> object_{};  // the last one given
     std::optional<Pose> driver_;

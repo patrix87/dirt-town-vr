@@ -18,8 +18,7 @@ Vector3 column(std::span<const float> matrix, std::size_t index) {
 
 }  // namespace
 
-void DriverFigure::eyeStarted(const Vector3 &eye, const Vector3 &gameCamera) {
-    eye_ = eye;
+void DriverFigure::started(const Vector3 &gameCamera) {
     gameCamera_ = gameCamera;
     object_ = {};
     driver_.reset();
@@ -46,8 +45,8 @@ void DriverFigure::constants(std::span<const float> data) {
     if (std::fabs(dot(above, above) - 1.0) > kUnitTolerance || std::fabs(dot(ahead, ahead) - 1.0) > kUnitTolerance) {
         return;
     }
-    const Vector3 place = eye_ + column(model, 3);  // the game's matrices are relative to the eye
-    const Vector3 toHead = gameCamera_ - place;
+    const Vector3 toSeat = column(model, 3);  // the game's matrices are relative to the camera
+    const Vector3 toHead = toSeat * -1.0;
     const double height = dot(toHead, above);
     const Vector3 beside = toHead - above * height;
     const double aside = std::sqrt(dot(beside, beside));
@@ -55,7 +54,7 @@ void DriverFigure::constants(std::span<const float> data) {
         return;
     }
     aside_ = aside;
-    driver_ = Pose{.place = place, .turn = rotationToAxes(left * -1.0, above, ahead * -1.0)};
+    driver_ = Pose{.place = gameCamera_ + toSeat, .turn = rotationToAxes(left * -1.0, above, ahead * -1.0)};
 }
 
 }  // namespace dtvr::stereo

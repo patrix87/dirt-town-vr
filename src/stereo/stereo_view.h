@@ -71,6 +71,11 @@ class StereoView {
     // The game gives shader constants: what to give the shaders instead, valid until the next call.
     std::span<const std::byte> constants(std::span<const std::byte> data);
 
+    // Whether the game's drawing is to be left out now.
+    bool leavesOutDrawing() const {
+        return asking_ && scenePass_;
+    }
+
     // The game calls its renderer, from this address.
     void render(RenderFunction original, const RenderCall &call, const void *from);
 
@@ -81,7 +86,8 @@ class StereoView {
     const xr::EyeViews *beginFrame();
     void endFrame();
     void handleKeys(const xr::EyeViews &views);
-    GameCamera steadyCamera(const GameCamera &game);
+    GameCamera steadyCamera(RenderFunction original, const RenderCall &call);
+    std::optional<Pose> seatNow(RenderFunction original, const RenderCall &call);
     bool drawEye(RenderFunction original, const RenderCall &call, const EyeView &view, std::size_t index);
     bool keepImage(SDL_GPUCommandBuffer *commands, std::size_t index);
     bool prepareEyeTextures(const SDL_GPUTextureCreateInfo &like);
@@ -116,7 +122,6 @@ class StereoView {
     SDL_GPUTextureCreateInfo largestImage_{};
 
     // While an eye is drawn.
-    Vector3 gameCamera_;  // the place of the game's own camera
     const EyeCamera *eye_ = nullptr;
     SDL_GPUTexture *target_ = nullptr;                // the last image a render call drew into
     std::optional<ViewReplacement> replacement_;      // the game's view of the eye's camera, and the eye's
@@ -130,6 +135,8 @@ class StereoView {
     std::size_t replacements_ = 0;  // matrices, in the eye being drawn
     bool windowSubmitted_ = false;
     bool sceneSubmitted_ = false;
+    bool asking_ = false;       // the game's renderer runs only to tell where the seat is
+    bool scenePass_ = false;    // what the game draws now goes into an image of the scene's size
     bool viewIsFixed_ = false;  // to the seat, in the last frame
     bool described_ = false;    // the first stereo frame is in the log
 };

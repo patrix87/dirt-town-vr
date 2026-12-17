@@ -1,7 +1,5 @@
-// still_driver.cpp - hooks on the two functions the game reads the driver's and its machines' settings with.
-#include "gamedata/still_driver.h"
-#include <algorithm>
-#include <array>
+// driver_seat.cpp - a hook on the function the game reads its machines' data with.
+#include "gamedata/driver_seat.h"
 #include <atomic>
 #include <initializer_list>
 #include <span>
@@ -14,31 +12,12 @@
 namespace dtvr::gamedata {
 namespace {
 
-// Each reads a value by its name. Signatures found by dirttown-vr-mod.
-using FigureReader = void (*)(void *table, const char *name, float *value);
+// Reads a value of a machine by its name. Signature found by dirttown-vr-mod.
 using MachineReader = float (*)(void *table, const char *name, float valueWhenMissing);
 
-struct Change {
-    std::string_view name;
-    float value = 0.0f;
-};
-
-// The head turns with the view up to an angle, around the neck, and from another angle on the driver leans to look
-// back. Together they moved the camera by up to 24 cm. None is 0, as the game may divide by it.
-constexpr float kHardly = 0.01f;  // degrees
-constexpr float kNever = 720.0f;  // degrees; no view turns as far
-constexpr std::array kHeadChanges{
-    Change{.name = "figure.look_yaw_max_deg", .value = kHardly},
-    Change{.name = "figure.look_pitch_max_deg", .value = kHardly},
-    Change{.name = "look_back.from_deg", .value = kNever},
-    Change{.name = "look_back.full_deg", .value = kNever + 1.0f},
-    Change{.name = "look_back.up_from_deg", .value = kNever},
-    Change{.name = "look_back.up_full_deg", .value = kNever + 1.0f},
-};
 constexpr std::string_view kSeatTravel = "seat_travel";  // metres
 
 struct Hooks {
-    FigureReader readFigure = nullptr;
     MachineReader readMachine = nullptr;
     std::atomic<bool> seatLogged{false};  // the game loads machines on several threads
 };
@@ -46,22 +25,6 @@ struct Hooks {
 Hooks &hooks() {
     static Hooks instance;
     return instance;
-}
-
-void readFigure(void *table, const char *name, float *value) {
-    const FigureReader original = hooks().readFigure;
-    if (original == nullptr) {
-        return;  // cannot be: it is set before the hook is on
-    }
-    original(table, name, value);
-    if (name == nullptr || value == nullptr) {
-        return;
-    }
-    const auto change = std::ranges::find(kHeadChanges, std::string_view(name), &Change::name);
-    if (change != kHeadChanges.end()) {
-        log::info("the driver's head stays still: {} is {} instead of {}", change->name, change->value, *value);
-        *value = change->value;
-    }
 }
 
 float readMachine(void *table, const char *name, float valueWhenMissing) {
@@ -112,13 +75,6 @@ bool replaceReader(std::initializer_list<std::string_view> names, Reader with, R
 }
 
 }  // namespace
-
-void holdDriverHead() {
-    if (!replaceReader({kHeadChanges[0].name, kHeadChanges[1].name, kHeadChanges[2].name}, &readFigure,
-                       hooks().readFigure)) {
-        log::write("the game's function that reads the driver's settings was not found; the mouse moves the head");
-    }
-}
 
 void holdDriverSeat() {
     if (!replaceReader({kSeatTravel, "seat_hz", "seat_damping"}, &readMachine, hooks().readMachine)) {

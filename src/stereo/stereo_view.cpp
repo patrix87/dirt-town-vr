@@ -105,10 +105,12 @@ void StereoView::endFrame() {
 }
 
 void StereoView::passStarted(const SDL_GPUColorTargetInfo *targets, Uint32 count) {
+    scenePass_ = false;
     if (targets == nullptr || count == 0 || targets->texture == nullptr) {
         return;
     }
     const SDL_GPUTextureCreateInfo &info = textureInfo(targets->texture);
+    scenePass_ = info.width == sceneImage_.width && info.height == sceneImage_.height;
     if (isPicture(info)) {
         target_ = targets->texture;
     }
@@ -124,10 +126,12 @@ std::span<const std::byte> StereoView::constants(std::span<const std::byte> data
     if (view && headset_.running()) {
         finder_.viewUploaded();
     }
+    if (asking_) {
+        driver_.constants(floats);
+    }
     if (eye_ == nullptr) {
         return data;
     }
-    driver_.constants(floats);
     if (view && !replacement_ && isViewOf(*view, eye_->camera)) {
         replacement_.emplace(*view, eyeMatrices(*eye_, depthRange(*view)));
     }
@@ -167,13 +171,11 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
         followRenderers(call.renderer);
         return;
     }
-    gameCamera_ = placeOf(*call.camera);
-    const GameCamera camera = steadyCamera(*call.camera);
+    const GameCamera camera = steadyCamera(original, call);
     RenderCall steady = call;
     steady.camera = &camera;
     // The left eye last: the game then shows it in its window.
     const bool right = drawEye(original, steady, (*views)[1], 1);
-    seatView_.drawn(driver_.driver());
     const bool left = drawEye(original, steady, (*views)[0], 0);
     followRenderers(call.renderer);
     if (right && left) {
@@ -183,9 +185,11 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
 }
 
 // What stands for the player's head in this frame.
-GameCamera StereoView::steadyCamera(const GameCamera &game) {
+GameCamera StereoView::steadyCamera(RenderFunction original, const RenderCall &call) {
     const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
-    const GameCamera camera = seatView_.camera(game, cabView_.update(game, now));
+    const bool inCab = cabView_.update(*call.camera, now);
+    const GameCamera camera =
+        seatView_.camera(*call.camera, inCab ? seatNow(original, call) : std::optional<Pose>(), now);
     if (seatView_.isFixed() != viewIsFixed_) {
         viewIsFixed_ = seatView_.isFixed();
         mouseLook_.center();
@@ -196,6 +200,23 @@ GameCamera StereoView::steadyCamera(const GameCamera &game) {
     return viewIsFixed_ ? mouseLook_.turned(level) : level;
 }
 
+// Where the driver's seat is in this frame. The game tells it only while it draws, when the view is settled already. So
+// its renderer runs once before, looking straight down at the driver from the game's own camera, which leaves out most
+// of the world; and what it draws into the scene's images is dropped, as both eyes draw over them.
+std::optional<Pose> StereoView::seatNow(RenderFunction original, const RenderCall &call) {
+    constexpr float kDown = -1.5f;        // radians
+    constexpr float kFovDegrees = 60.0f;  // the driver's legs and the seat are in it
+    GameCamera down = *call.camera;
+    down.pitch = kDown;
+    down.roll = 0.0f;
+    down.fovDegrees = kFovDegrees;
+    driver_.started(placeOf(down));
+    asking_ = true;
+    original(call.renderer, call.commands, call.world, &down, call.time, call.commands);
+    asking_ = false;
+    return driver_.driver();
+}
+
 // One call of the game's renderer, with the eye's camera, and its picture kept. The post-processing goes into the same
 // commands as the scene: in others, it would run after both eyes, on the last one's picture.
 bool StereoView::drawEye(RenderFunction original, const RenderCall &call, const EyeView &view, std::size_t index) {
@@ -204,7 +225,6 @@ bool StereoView::drawEye(RenderFunction original, const RenderCall &call, const 
     }
     const double aspect = static_cast<double>(sceneImage_.width) / std::max(sceneImage_.height, 1U);
     const EyeCamera eye = eyeCamera(*call.camera, *origin_, view, aspect);
-    driver_.eyeStarted(placeOf(eye.camera), gameCamera_);
     target_ = nullptr;
     replacement_.reset();
     pictureScale_ = pictureScale(*call.camera, view);

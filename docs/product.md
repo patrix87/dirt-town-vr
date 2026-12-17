@@ -141,9 +141,8 @@ Decided:
 - The cab is where the driver's seat is, found through the driver the game draws (the product owner's idea). How, and why
   it does not depend on the machine, is in `docs/architecture.md`.
 - The view does not follow the bucket, in a loader or an excavator, with the game's options on or off.
-- The eyes' place is the game's cab camera, with the driver's head kept from turning and leaning through the game's own
-  settings. Working the place out from the seat instead took guessing, as the game tells the seat too late in a frame,
-  and jittered. When the driver cannot be found, the view is the game's camera.
+- The eyes' place is above the seat, and has nothing to do with the driver's head, apart from the height, taken on
+  getting in. When the driver cannot be found, the view is the game's camera.
 - Level horizon is the same place with the cab's heading only.
 - The mouse turns the view in a cab around the eyes, as an option, on by default. F5 looks ahead again.
 
@@ -151,9 +150,10 @@ Recorded on 2026-12-16 (branch `spike-seat`, not to be merged), in seven machine
 parked, also while the mouse moved; the game's camera breathed by 1 mm and moved by up to 24 cm with the mouse; a
 bending loader turned it by up to 20 degrees from the cab.
 
-Steps: [x] recordings, [x] a first version that worked the seat's place out: it jittered with the mouse, and while
-driving, [x] the simple version: the game's camera with a still head, [ ] headset test: mouse while parked and while
-driving, loader bending, F5 and F6 after looking aside, getting in and out.
+Steps: [x] recordings, [x] a first version that worked the seat's place out from the frames before: it jittered, [x] a
+second one, with the game's camera and its settings for the head: the camera still moved by 11 cm to each side, [x] the
+third asks the game for the seat before each frame, [ ] headset test: mouse while parked and while driving, loader
+bending, F5 and F6 after looking aside, getting in and out, the frame rate.
 
 ## Product Backlog
 

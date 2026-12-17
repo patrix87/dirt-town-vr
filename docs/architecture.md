@@ -51,19 +51,24 @@ each part is built:
   it draws panels sharper than a picture inside the eyes' images would be. The mouse cursor is a second, small panel
   just in front, at the mouse's place in the window. It is there when the game shows Windows' cursor; in play the game
   hides that one and may draw its own, which is part of the interface. Both also show without a scene, as while loading.
-- **The view in a cab** has a fixed place above the driver's seat, and looks where the cab does.
-  - *The place* is the game's own cab camera. It is on the driver's head, which turned and leaned with the mouse and so
-    moved it by up to 24 cm. The mod changes the game's settings for that as the game reads them, so the head keeps
-    still: how far it turns, and from which angle the driver leans (`src/gamedata/still_driver.cpp`). The seat's bounce,
-    `seat_travel`, goes the same way. The two functions that read them are found by the names they are called with. The
-    heights are the game's, for each machine, also new and modded ones.
-  - *The direction* is the seat's (`src/stereo/seat_view.cpp`), as some machines turn the camera towards their tool. The
-    seat is found through the driver the game draws (`src/stereo/driver_figure.cpp`): a figure comes with one matrix for
-    the whole of it, then its joints, and the driver is the one whose head is at the game's camera. It is the direction
-    of the frame before, as the game gives the figure after the view; a machine turns by less than half a degree in one.
-    Without a driver, which a mod may leave out, the direction is the game's camera's.
+- **The view in a cab** is at a fixed place above the driver's seat, and looks where the seat does. The game's own cab
+  camera is not used for it: that one is on the driver's head, which the mouse turns and slides by up to 24 cm.
+  - *The seat* is found through the driver the game draws (`src/stereo/driver_figure.cpp`). A figure comes with one
+    matrix for the whole of it, then its joints; the head only moves joints, so the matrix is the place on the seat. The
+    driver is the figure whose head is at the game's camera. No name, shape or address of a machine is used, so new and
+    modded machines work too.
+  - *In time:* the game tells the seat's place only while it draws, when the view is settled already. So in a cab its
+    renderer runs once more, before the eyes, looking straight down at the driver. What that draws into images of the
+    scene's size is dropped (`StereoView::seatNow`). Working the place out from the frames before was tried: the game's
+    frames are not evenly long, and the cab jittered.
+  - *The view* (`src/stereo/seat_view.cpp`) takes its height above the seat from the driver just after getting in, as it
+    differs between machines, and keeps it.
   - *The mouse* turns the view in its place (`src/stereo/mouse_look.cpp`), as an option. Not while a button is held, as
     the mouse works a control then, nor while the game shows a cursor. Recentering looks ahead again.
+  - *Without a driver*, which a mod may leave out, the view is the game's camera, and the log says which it is.
+  - *The seat's bounce:* the driver sits on the part that bounces, so the mod changes `seat_travel` to 0 as the game reads
+    its machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values
+    it is called with.
 - **Level horizon:** an option; the camera loses its roll before the eyes are placed, and the view fixed to the seat its
   pitch too (`src/stereo/steady_camera.cpp`). A cab is told by the camera's near distance.
 - **Settings:** `DirtTownVR.ini` beside the mod, read when the game starts. The launcher writes it, and the mod when the
@@ -109,9 +114,9 @@ each part is built:
 | `src/stereo/eye_camera.h`, `src/stereo/eye_camera.cpp` | the camera and matrices of an eye, from the game's camera and the headset (unit tested) |
 | `src/stereo/steady_camera.h`, `src/stereo/steady_camera.cpp` | telling a cab from other views, and the level horizon (unit tested) |
 | `src/stereo/driver_figure.h`, `src/stereo/driver_figure.cpp` | where the driver sits, from the figures the game draws (unit tested) |
-| `src/stereo/seat_view.h`, `src/stereo/seat_view.cpp` | the view looks where the driver's seat does (unit tested) |
+| `src/stereo/seat_view.h`, `src/stereo/seat_view.cpp` | the view from a fixed place above the driver's seat (unit tested) |
 | `src/stereo/mouse_look.h`, `src/stereo/mouse_look.cpp` | turning the view in a cab with the mouse (unit tested) |
-| `src/gamedata/still_driver.h`, `src/gamedata/still_driver.cpp` | keeping the driver's head and seat still |
+| `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |
 | `src/gamedata/named_reader.h`, `src/gamedata/named_reader.cpp` | finding the function that reads a setting, by the settings' names (unit tested) |
 | `src/common/geometry.h` | vectors, rotations and matrices |
 | `src/common/eye_view.h` | where an eye is and what it sees, and where the player last recentered |

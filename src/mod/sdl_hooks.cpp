@@ -5,7 +5,7 @@
 #include <windows.h>
 #include <MinHook.h>
 #include "common/settings.h"
-#include "gamedata/still_driver.h"
+#include "gamedata/driver_seat.h"
 #include "mod/game_gpu.h"
 #include "mod/log.h"
 #include "mod/module_paths.h"
@@ -137,6 +137,38 @@ SDL_GPURenderPass *SDLCALL beginRenderPass(SDL_GPUCommandBuffer *commands, const
     return state().sdl.SDL_BeginGPURenderPass(commands, targets, count, depth);
 }
 
+// Whether to leave out what the game draws now: it is only asked where the seat is.
+bool leavesOut() {
+    const stereo::StereoView *view = activeView();
+    return view != nullptr && view->leavesOutDrawing();
+}
+
+void SDLCALL draw(SDL_GPURenderPass *pass, Uint32 vertices, Uint32 instances, Uint32 firstVertex,
+                  Uint32 firstInstance) {
+    if (!leavesOut()) {
+        state().sdl.SDL_DrawGPUPrimitives(pass, vertices, instances, firstVertex, firstInstance);
+    }
+}
+
+void SDLCALL drawIndexed(SDL_GPURenderPass *pass, Uint32 indices, Uint32 instances, Uint32 firstIndex,
+                         Sint32 vertexOffset, Uint32 firstInstance) {
+    if (!leavesOut()) {
+        state().sdl.SDL_DrawGPUIndexedPrimitives(pass, indices, instances, firstIndex, vertexOffset, firstInstance);
+    }
+}
+
+void SDLCALL drawIndirect(SDL_GPURenderPass *pass, SDL_GPUBuffer *buffer, Uint32 offset, Uint32 count) {
+    if (!leavesOut()) {
+        state().sdl.SDL_DrawGPUPrimitivesIndirect(pass, buffer, offset, count);
+    }
+}
+
+void SDLCALL drawIndexedIndirect(SDL_GPURenderPass *pass, SDL_GPUBuffer *buffer, Uint32 offset, Uint32 count) {
+    if (!leavesOut()) {
+        state().sdl.SDL_DrawGPUIndexedPrimitivesIndirect(pass, buffer, offset, count);
+    }
+}
+
 std::span<const std::byte> shaderConstants(const void *data, Uint32 length) {
     const std::span given(static_cast<const std::byte *>(data), length);
     stereo::StereoView *view = data != nullptr ? activeView() : nullptr;
@@ -167,7 +199,6 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     hooks.settings = loadSettings(modFolder() / kSettingsFile);
     log::info("settings: level horizon {}, the driver's seat bounces {}", hooks.settings.levelHorizon ? "on" : "off",
               hooks.settings.seatTravel ? "on" : "off");
-    gamedata::holdDriverHead();
     if (!hooks.settings.seatTravel) {
         gamedata::holdDriverSeat();
     }
@@ -184,6 +215,10 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     game.SDL_SubmitGPUCommandBuffer = &submit;
     game.SDL_SubmitGPUCommandBufferAndAcquireFence = &submitWithFence;
     game.SDL_BeginGPURenderPass = &beginRenderPass;
+    game.SDL_DrawGPUPrimitives = &draw;
+    game.SDL_DrawGPUIndexedPrimitives = &drawIndexed;
+    game.SDL_DrawGPUPrimitivesIndirect = &drawIndirect;
+    game.SDL_DrawGPUIndexedPrimitivesIndirect = &drawIndexedIndirect;
     game.SDL_PushGPUVertexUniformData = &pushVertexData;
     game.SDL_PushGPUFragmentUniformData = &pushFragmentData;
     game.SDL_PushGPUComputeUniformData = &pushComputeData;

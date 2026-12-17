@@ -1,32 +1,28 @@
-// seat_view.cpp - the direction of the seat, from one frame to the next.
+// seat_view.cpp - the camera above the seat.
 #include "stereo/seat_view.h"
-#include "stereo/steady_camera.h"
 
 namespace dtvr::stereo {
 
-GameCamera SeatView::camera(const GameCamera &game, bool inCab) {
-    cameraBefore_ = camera_;
-    camera_ = turnOf(game);
-    cabCamera_ = isCabCamera(game);
-    inCab_ = inCab;
-    fixed_ = inCab && seat_;
-    GameCamera result = game;
-    if (inCab && seat_) {
-        turnTo(result, *seat_);
+GameCamera SeatView::camera(const GameCamera &game, const std::optional<Pose> &seat, double now) {
+    if (!seat) {
+        boardedAt_.reset();
+        return game;
     }
-    return result;
-}
-
-void SeatView::drawn(const std::optional<Pose> &driver) {
-    if (inCab_ && driver) {
-        seat_ = driver->turn;
-    } else if (inCab_ && seat_ && cabCamera_) {
-        // The game leaves the driver out when the player looks away from it: until it is back, the seat turns with the
-        // game's camera.
-        seat_ = camera_ * inverse(cameraBefore_) * *seat_;
-    } else {
-        seat_.reset();
+    if (!boardedAt_) {
+        boardedAt_ = now;
     }
+    // The height above the seat is the game's, as it differs between machines: 0.9 to 1.6 m. It is taken from the
+    // driver on getting in, who looks straight ahead then. In the first frames the game's camera is up to 7 cm from
+    // where it then stays (recorded 2026-12-16; it was right after 3 frames at 144 per second).
+    constexpr double kSettling = 0.1;  // seconds
+    if (now - *boardedAt_ <= kSettling) {
+        eyes_ = rotate(inverse(seat->turn), placeOf(game) - seat->place);
+    }
+    const Vector3 place = seat->place + rotate(seat->turn, eyes_);
+    GameCamera fixed = game;
+    fixed.position = {place.x, place.y, place.z, game.position[3]};
+    turnTo(fixed, seat->turn);
+    return fixed;
 }
 
 }  // namespace dtvr::stereo

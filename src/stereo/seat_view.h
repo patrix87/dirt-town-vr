@@ -1,6 +1,6 @@
-// seat_view.h - a view that looks where the driver's seat does, from where the game's camera is.
-// The game's cab camera is in one place above the seat (src/gamedata/still_driver.h), but the mouse turns it, and some
-// machines turn it towards their tool.
+// seat_view.h - a view from a fixed place above the driver's seat, that looks where the seat does.
+// The game's own cab camera is on the driver's head, which the mouse turns and slides, and which breathes. Some
+// machines also turn it towards their tool. None of that moves this view.
 #pragma once
 #include <optional>
 #include "common/geometry.h"
@@ -10,27 +10,18 @@ namespace dtvr::stereo {
 
 class SeatView {
   public:
-    // Before the game draws a frame: the camera to draw it with. The game's own outside a cab, and in a cab whose
-    // driver it has not drawn yet.
-    GameCamera camera(const GameCamera &game, bool inCab);
+    // The camera to draw a frame with. seat: in that frame, when the player is in a cab with a driver; without it, the
+    // camera is the game's own. now: seconds.
+    GameCamera camera(const GameCamera &game, const std::optional<Pose> &seat, double now);
 
-    // Whether the last camera looked where the seat does.
+    // Whether the last camera was on the seat.
     bool isFixed() const {
-        return fixed_;
+        return boardedAt_.has_value();
     }
 
-    // Once the game has drawn the frame: how the driver in it is turned, when there was one.
-    void drawn(const std::optional<Pose> &driver);
-
   private:
-    // As last drawn: the game tells it only after the view of the same frame. A machine turns by less than half a
-    // degree in a frame, and evenly, so that cannot be seen.
-    std::optional<Rotation> seat_;
-    Rotation cameraBefore_;
-    Rotation camera_;  // the game's, in the frame being drawn
-    bool cabCamera_ = false;
-    bool inCab_ = false;
-    bool fixed_ = false;
+    std::optional<double> boardedAt_;  // when the player got into this cab
+    Vector3 eyes_;                     // the view's place, in the seat's axes
 };
 
 }  // namespace dtvr::stereo
