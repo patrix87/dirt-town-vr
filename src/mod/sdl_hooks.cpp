@@ -88,6 +88,16 @@ Sint16 SDLCALL getGamepadAxis(SDL_Gamepad *gamepad, SDL_GamepadAxis axis) {
     return value;
 }
 
+bool SDLCALL getGamepadButton(SDL_Gamepad *gamepad, SDL_GamepadButton button) {
+    const bool down = state().sdl.SDL_GetGamepadButton(gamepad, button);
+    const bool dpad = button == SDL_GAMEPAD_BUTTON_DPAD_UP || button == SDL_GAMEPAD_BUTTON_DPAD_DOWN ||
+                      button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
+    if (stereo::StereoView *view = dpad ? activeView() : nullptr; view != nullptr) {
+        view->lookAround().button(down);
+    }
+    return down;
+}
+
 SDL_GPUDevice *SDLCALL createDevice(SDL_GPUShaderFormat formats, bool debug, const char *name) {
     SDL_GPUDevice *device = state().sdl.SDL_CreateGPUDevice(formats, debug, name);
     startHeadset(device);
@@ -221,6 +231,7 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     hooks.sdl = game;
     game.SDL_PollEvent = &pollEvent;
     game.SDL_GetGamepadAxis = &getGamepadAxis;
+    game.SDL_GetGamepadButton = &getGamepadButton;
     game.SDL_CreateGPUDevice = &createDevice;
     game.SDL_CreateGPUDeviceWithProperties = &createDeviceWithProperties;
     game.SDL_DestroyGPUDevice = &destroyDevice;

@@ -88,3 +88,23 @@ Others:
 - It dropped dynamic resolution (v1.0.23): every change of size stalled the picture.
 - Holding the seat still and keeping the cockpit view through a camera recenter came from our fork; both are in
   DirtTownVR since v1.0.18.
+
+## rubezagel's camera work on DirtTownVR
+
+Read on 2026-12-17: his copy of DirtTownVR v1.0.23 with camera changes, and a separate camera analyzer. Learned from it,
+nothing copied; he has not been asked about its terms. By his own notes much of it still has to be tested in the game.
+
+- **The game's controls for looking around** each have a name for a kind of machine: `player.look`, `loader.orbit`,
+  `dozer.orbit`, `excavator.orbit` and `machines.orbit`, in `bindings.toml`, with a second one for the gamepad's other layer
+  (`pad_alt`). By default: the mouse and the arrow keys, and the right stick; in an excavator the mouse and the d-pad.
+  `player.camera` (C) changes the view.
+- **A third person camera of its own:** it follows the player's or the driver's figure from 10 m behind and 3 m above,
+  always level. Looking up and down changes its height instead of tilting it. An idea for comfort on foot and outside a
+  machine.
+- **A free camera** (F7): it starts where the view is, stays there, and moves only while Alt is held. Turning goes around
+  the player's head, so the world does not swing when the player has moved from the middle of the room.
+- **World scale**, 0.1 to 30: how large the player is in the world.
+- What the game leaves out as out of sight has to follow such a camera; he hands it to the game's renderer, as we do.
+- **Looking away** makes the game stop drawing the player's figure, so that is no sign of having got into a machine.
+- Nothing on the place of the view in a cab. The analyzer looks for the game's camera in its memory from outside, which
+  we do not need: the mod is given it.

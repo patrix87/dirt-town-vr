@@ -73,6 +73,15 @@ TEST(view_turns_as_far_as_the_game_with_the_stick) {
     CHECK_NEAR(cab.shownYaw(), (kFrames + kAfter) * kStep, kTolerance);
 }
 
+TEST(view_turns_with_the_d_pad) {
+    Cab cab;
+    cab.frames(1, 0.0, 0.0);
+    cab.look.button(false);
+    cab.look.button(true);  // the game reads each direction
+    cab.frames(kFrames, kStep, 0.0);
+    CHECK_NEAR(cab.shownYaw(), kFrames * kStep, kTolerance);
+}
+
 TEST(bending_loader_does_not_turn_the_view) {
     Cab cab;
     cab.frames(kRest, 0.0, 0.0);

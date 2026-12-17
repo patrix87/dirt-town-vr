@@ -46,13 +46,15 @@ void LookAround::update(const GameCamera &game, const GameCamera &seat, double n
     headPitch_ = headPitch;
 
     const bool mouse = std::exchange(mouse_, false);
-    if (!mouse) {
+    if (!mouse && buttons_.value() == 0.0) {  // those tilt the camera too
         followStick(tilted, now);
     }
     const bool stick = std::max(std::fabs(stickRight_.value()), std::fabs(stickDown_.value())) > kTouched;
     stickRight_.endFrame();
     stickDown_.endFrame();
-    if (mouse || (stick && stickLooks_)) {
+    const bool button = buttons_.value() != 0.0;
+    buttons_.endFrame();
+    if (mouse || button || (stick && stickLooks_)) {
         lookedAt_ = now;
     }
     if (now - lookedAt_ <= kLasting) {

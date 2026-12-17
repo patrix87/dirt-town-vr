@@ -44,6 +44,7 @@ Cab locked with seat travel off is the default. Until the player can choose, the
 ### Nice to have (later releases)
 
 - VR motion controllers.
+- A world scale, and a camera the player can fly around with.
 - Linux through Proton. The mod stays a Windows DLL there; keep the launcher portable when it costs little.
 - Foveated rendering.
 - Flat mode switch: a key that switches between VR and the normal flat game, with the flat game still shown in the
@@ -170,7 +171,8 @@ In order. Each item is refined when it comes up, not before. The current sprint'
 3. **Moving the eyes in the cab:** keys to move the view's place forward and back, to the sides, and up and down, kept for
    each machine, and a key to undo it. The view has one place, so this adds an offset in the seat's axes in
    `src/stereo/seat_view.cpp`; what is missing is telling machines apart.
-4. **On foot comfort.**
+4. **On foot and third person comfort.** An idea from rubezagel's camera work (`docs/upstream.md`): a level camera that
+   follows the player's or the driver's figure, and rises and sinks instead of tilting.
 
 Bugs, to fix later:
 

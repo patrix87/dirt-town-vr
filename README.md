@@ -28,7 +28,7 @@ In the headset:
 - The picture has the resolution your VR software asks for; change it there, for example in SteamVR's video settings.
 - For a still view from outside, switch off "Chase follows the bucket" in the game's own settings.
 
-The launcher has the settings: the level horizon, whether the mouse and the right stick turn the view in a cab, and
+The launcher has the settings: the level horizon, whether the mouse and the gamepad turn the view in a cab, and
 whether the driver's seat bounces. To update, unzip the new version over the old one, which keeps them; to remove the
 mod, delete its folder. Started from Steam, the game runs without the mod.
 

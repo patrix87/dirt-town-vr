@@ -1,4 +1,4 @@
-// look_around.h - where the player looks in a cab with the mouse or the right stick, on top of the headset.
+// look_around.h - where the player looks in a cab with the mouse, a gamepad or the arrow keys, on top of the headset.
 // The view turns as far as the game turns its own camera, so the player's sensitivity, inverted axes and the game's
 // limits all count. But only while the player does it: a bending loader turns the game's camera by itself.
 #pragma once
@@ -22,6 +22,11 @@ class LookAround {
 
     void stickDown(double value) {
         stickDown_.read(value);
+    }
+
+    // Whether one of the buttons the game looks around with is down: the d-pad, as in an excavator, or an arrow key.
+    void button(bool down) {
+        buttons_.read(down ? 1.0 : 0.0);
     }
 
     // Whether the stick looks around, as far as the game's camera tells: the game can give it to a control instead.
@@ -67,6 +72,7 @@ class LookAround {
 
     Axis stickRight_;
     Axis stickDown_;
+    Axis buttons_;
     std::optional<double> headYaw_;  // of the game's camera against the seat in the last frame, radians
     double headPitch_ = 0.0;
     double lookedAt_ = 0.0;           // when the player last did, seconds

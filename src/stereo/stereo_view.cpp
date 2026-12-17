@@ -201,6 +201,9 @@ GameCamera StereoView::steadyCamera(RenderFunction original, const RenderCall &c
     if (!viewIsFixed_ || !settings_.mouseLook) {
         return level;
     }
+    const bool *keys = sdl_.SDL_GetKeyboardState(nullptr);
+    look_.button(keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_DOWN] || keys[SDL_SCANCODE_LEFT] ||
+                 keys[SDL_SCANCODE_RIGHT]);
     const bool stickLooked = look_.stickLooks();
     look_.update(*call.camera, camera, now);
     if (look_.stickLooks() != stickLooked) {
