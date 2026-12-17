@@ -125,17 +125,27 @@ cab camera, so the two are the same until the cab view is held still against the
 cab's own place and turn.
 
 Steps: [x] settings file, [x] level horizon and F6, [x] options in the launcher, [ ] headset test: F6 on a slope in a cab,
-on foot and in third person, [x] thinner outlines, as distant pickets still had lines beside them, [ ] the product
-owner's look at them.
+on foot and in third person: in a cab the view slides when the mouse moves up and down, see "A view fixed to the cab" in
+the backlog, [x] thinner outlines, as distant pickets still had lines beside them, [ ] the product owner's look at them.
 
 ## Product Backlog
 
 In order. Each item is refined when it comes up, not before. The current sprint's item is in "Current sprint".
 
 1. **Menus, dialogs and HUD in VR**, with a visible mouse cursor.
-2. **Camera modes**: the rest of them, with the cab's own place and turn, so that Native and Cab locked differ. To look
-   into: the view also shifts a little at some angles and in first person, perhaps because of how the figure is
-   rigged; and DirtTownVR's camera position, which is very stable.
+2. **A view fixed to the cab.** The game's cab camera sits on the driver's head, so it slides when the mouse turns that
+   head, and probably moves with the seated driver's small movements too. The driver's head is a good place to start
+   from, but the view must then stay fixed to the cab. Design, not built yet:
+   - *The cab* is the group of the machine's parts that share a turn and in which the driver's head keeps its place,
+     measured in each frame from what the game draws in that same frame: no smoothing and no guessing ahead.
+   - *The eye's place* in the cab is taken from the driver's head once, on getting in and when recentering, then kept.
+   - *The directions* are the cab's own axes, not the camera's: the mouse no longer moves or tilts the view.
+   - *The modes:* Cab locked is that place with the cab's turn; level horizon is that place with the cab's heading only;
+     Native is the game's camera as it is.
+   - *Game updates, new machines and mods:* nothing depends on a machine's name, its shape or an address in the game.
+     When no cab can be told for certain, the view is the game's camera, as now, and the log says so.
+   - *First step:* a test build that records the game's camera and the parts around it during a short drive, so the
+     design is tried on real data, which then serves the unit tests.
 3. **On foot comfort.**
 
 Bugs, to fix later:

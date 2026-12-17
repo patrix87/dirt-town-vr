@@ -65,6 +65,14 @@ camera:
 - First person in a cab is told by the camera's near distance: 0.05 m there, 0.3 m elsewhere. The game uses the other one
   for a moment when the camera is recentered and on hard bumps.
 
+Our own findings in the game's program (build 27366926), by the names of its settings; not yet seen at work:
+
+- The figure's head, neck and spine each take a share of a look to the side and up (`figure.look_head`,
+  `figure.look_neck`, `figure.look_spine`, `figure.look_pitch_neck`, `figure.look_pitch_spine`), and beyond an angle the
+  body leans (`look_back.from_deg`, `look_back.side_m`, `look_back.forward_m`, `look_back.up_lean_deg`).
+- The seated figure has idle movements (`figure.sit_idles`, `figure.sit_look_idles`) and a setting for its eye
+  (`figure.sit_eye`).
+
 Others:
 
 - Telling vehicles apart by the size of their HUD panels broke with the game update of 2026-12-14. DirtTownVR now
