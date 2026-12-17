@@ -37,8 +37,10 @@ each part is built:
      game's commands. Once the game has submitted them, both are copied into the images of the OpenXR runtime.
   4. *The size:* the game sets the size of its scene with another function, which the renderer's caller calls just before
      it, every frame. It is found like the renderer: the functions called there are watched for 30 frames, and the one
-     given the same renderer and a size of the window's shape is it. The mod then gives it the size the OpenXR runtime
-     asks for, which has the runtime's own resolution setting in it. The window, its menus and its mouse keep theirs.
+     given the same renderer and a size of the window's shape is it. That is done in the main menu, also while the
+     headset is off: on a map the renderer is called from another place, without that function just before it. The mod
+     then gives it the size the OpenXR runtime asks for, which has the runtime's own resolution setting in it. The
+     window, its menus and its mouse keep theirs.
 
   The headset sets the rhythm: each frame begins, and waits, where the game asks for its window image or draws the scene,
   whichever comes first. The window shows the left eye, stretched.

@@ -161,7 +161,10 @@ In order. Each item is refined when it comes up, not before. The current sprint'
    - *Game updates, new machines and mods:* nothing depends on a machine's name, its shape or an address in the game.
      When no cab can be told for certain, the view is the game's camera, as now, and the log says so.
    - *First step:* a measurement in the game of the camera and the driver's place (branch `spike-seat`, built in
-     `dist/seat-test`, not to be merged). What it records also serves the unit tests.
+     `dist/seat-test`, not to be merged). What it records also serves the unit tests. First recording, 2026-12-16, parked
+     machines only: the driver's place did not move at all in six rides of 4 to 14 s, while the game's camera moved up
+     and down by 0.7 to 1 mm. The game gives that place after the view, so a frame's view has to be made from the frame
+     before, or corrected. Still to record: the mouse moving, driving, and a loader bending.
 3. **On foot comfort.**
 
 Bugs, to fix later:
@@ -169,6 +172,8 @@ Bugs, to fix later:
 - **Lights and shadows in the headset** (seen in sprint 5, causes not looked into): the light that a truck's warning
   light throws shows only partly in one eye, from a certain distance; shadows are wrong at some camera angles, when
   looking at distant trees.
+- **Half the frame rate while the headset is off:** the mod then waits for the headset's next frame twice in each frame
+  of the game, once at the window's image and once at the scene. Seen in the fake game, not measured in Dirt Town.
 
 Left to the game's developers:
 

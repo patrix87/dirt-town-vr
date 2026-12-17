@@ -25,7 +25,8 @@ namespace {
 using dtvr::stereo::GameCamera;
 
 constexpr int kSkipped = 77;
-constexpr int kFrames = 200;  // the mod watches candidates for the game's functions for 90 of them
+constexpr int kFrames = 200;      // the mod watches candidates for the game's functions for 90 of them
+constexpr int kMenuFrames = 110;  // the main menu, then the map; the fake headset is put on after that
 constexpr int kWindowSize = 64;
 constexpr double kCameraX = 10.0;
 constexpr ImU32 kSheet = IM_COL32(0, 0, 255, 128);
@@ -46,6 +47,7 @@ struct Game {
     SDL_GPUTexture *picture = nullptr;
     Uint32 width = 0;
     Uint32 height = 0;
+    int frame = 0;
 };
 
 int fail(const char *what) {
@@ -103,11 +105,12 @@ __declspec(noinline) void resize(void *renderer, std::uint32_t width, std::uint3
     }
 }
 
-// As in the game: each frame the size, then the scene.
-__declspec(noinline) void drawScene(Game &game, SDL_GPUCommandBuffer *commands, float time) {
+// As in the game: in the main menu each frame the size, then the scene.
+__declspec(noinline) void drawMenu(Game &game, SDL_GPUCommandBuffer *commands, float time) {
     const GameCamera camera = kCamera;
     resize(&game, kWindowSize, kWindowSize, 1.0f);
     render(&game, commands, nullptr, &camera, time, nullptr);
+    game.frame++;  // last, so the renderer returns here and not to this function's caller
 }
 
 // As the game does: with Dear ImGui, onto the image of the window. A half transparent blue sheet.
@@ -126,14 +129,27 @@ void drawInterface(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *window) {
     SDL_EndGPURenderPass(pass);
 }
 
-bool drawFrame(Game &game, float time) {
+// On a map the renderer is called from another place, and the size is not set just before it.
+__declspec(noinline) void drawMap(Game &game, SDL_GPUCommandBuffer *commands, float time) {
+    const GameCamera camera = kCamera;
+    render(&game, commands, nullptr, &camera, time, nullptr);
+    game.frame++;  // last, so the renderer returns here and not to this function's caller
+}
+
+bool drawFrame(Game &game) {
     SDL_GPUCommandBuffer *commands = SDL_AcquireGPUCommandBuffer(game.device);
     SDL_GPUTexture *window = nullptr;
     if (commands == nullptr ||
         !SDL_WaitAndAcquireGPUSwapchainTexture(commands, game.window, &window, nullptr, nullptr)) {
         return false;
     }
-    drawScene(game, commands, time);
+    const auto time = static_cast<float>(game.frame);
+    if (game.frame < kMenuFrames) {
+        drawMenu(game, commands, time);
+    } else {
+        resize(&game, kWindowSize, kWindowSize, 1.0f);
+        drawMap(game, commands, time);
+    }
     if (window != nullptr) {
         SDL_GPUBlitInfo blit{};
         blit.source.texture = game.picture;
@@ -249,8 +265,8 @@ int play(bool headset, const char *logFile) {
     if (!open(game)) {
         return fail("window");
     }
-    for (int i = 0; i < kFrames; i++) {
-        if (!drawFrame(game, static_cast<float>(i))) {
+    while (game.frame < kFrames) {
+        if (!drawFrame(game)) {
             return fail("frame");
         }
     }
