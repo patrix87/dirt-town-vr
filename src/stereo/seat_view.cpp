@@ -16,6 +16,13 @@ Rotation scaled(const Rotation &step, double factor) {
     return {axis.x / length, axis.y / length, axis.z / length, 1.0 / length};
 }
 
+constexpr double kStanding = 0.2;  // metres per second; below it, the head's movement would hide the machine's
+
+double speedBetween(const Vector3 &from, const Vector3 &into, double seconds) {
+    const Vector3 way = into - from;
+    return seconds > 0.0 ? std::sqrt(dot(way, way)) / seconds : 0.0;
+}
+
 }  // namespace
 
 GameCamera SeatView::camera(const GameCamera &game, bool inCab, double now) {
@@ -40,14 +47,11 @@ GameCamera SeatView::camera(const GameCamera &game, bool inCab, double now) {
     if (!eyes_ || now - boardedAt_ < kSettling) {
         eyes_ = last_->head;
     }
-    // The game tells the driver's place only after the view of the same frame. Its camera it tells in time, and the
-    // head hardly moves on the seat within one frame: with that, the place was right to 0.1 mm in most frames and to
-    // 1 to 3 mm in 95 of 100, and the turn to 0.1 degrees (recorded 2026-12-16, driving at up to 10 m/s).
-    const Rotation turn = before_ ? turnAfter(*before_, *last_, now) : last_->seat.turn;
-    const Vector3 place = camera_.place + rotate(turn, *eyes_ - last_->head);
+    const Pose seat = before_ ? seatAfter(*before_, *last_, camera_.place, now) : last_->seat;
+    const Vector3 place = seat.place + rotate(seat.turn, *eyes_);
     GameCamera fixed = game;
     fixed.position = {place.x, place.y, place.z, game.position[3]};
-    turnTo(fixed, turn);
+    turnTo(fixed, seat.turn);
     return fixed;
 }
 
@@ -60,13 +64,13 @@ void SeatView::drawn(const std::optional<Pose> &driver) {
         const Vector3 head = rotate(inverse(driver->turn), camera_.place - driver->place);
         frame = Frame{.camera = camera_, .seat = *driver, .head = head, .time = now_};
     } else if (last_ && cabCamera_) {
-        // The game leaves the driver out when the player looks away from it. Until it is back, the seat moves and turns
-        // with the game's camera.
-        const Rotation turn = camera_.turn * inverse(last_->camera.turn) * last_->seat.turn;
-        frame = Frame{.camera = camera_,
-                      .seat = {.place = camera_.place - rotate(turn, last_->head), .turn = turn},
-                      .head = last_->head,
-                      .time = now_};
+        // The game leaves the driver out when the player looks away from it. Until it is back, the seat of a standing
+        // machine stays, and that of a moving one goes with the game's camera.
+        frame = Frame{.camera = camera_, .seat = last_->seat, .head = last_->head, .time = now_};
+        if (before_ && speedBetween(before_->seat.place, last_->seat.place, last_->time - before_->time) >= kStanding) {
+            frame->seat.turn = camera_.turn * inverse(last_->camera.turn) * last_->seat.turn;
+            frame->seat.place = camera_.place - rotate(frame->seat.turn, last_->head);
+        }
     } else {
         leave();
         return;
@@ -78,14 +82,32 @@ void SeatView::drawn(const std::optional<Pose> &driver) {
     last_ = frame;
 }
 
-// The seat goes on turning as it did between the last two frames.
-Rotation SeatView::turnAfter(const Frame &before, const Frame &last, double now) {
+// The game tells the driver's place only after the view of the same frame, so it has to be worked out. The seat goes on
+// as it did between the last two frames. How far it got in this one, the clock tells only roughly: the game's frames
+// are not evenly long. Its camera tells it better, but is on the head, which the mouse moves in steps of up to 25 mm,
+// so only what it moved along the machine's way counts. Replayed with recordings of 2026-12-16, with the mouse moving:
+// right to 0.02 mm in 95 of 100 frames while parked, and to 0.8 mm and 0.02 degrees while driving at up to 10 m/s.
+Pose SeatView::seatAfter(const Frame &before, const Frame &last, const Vector3 &camera, double now) {
     constexpr double kMostSteps = 3.0;  // after a frame that took long
-    if (last.time <= before.time) {
-        return last.seat.turn;
+    const double time = last.time - before.time;
+    if (time <= 0.0) {
+        return last.seat;
     }
-    const double steps = std::clamp((now - last.time) / (last.time - before.time), 0.0, kMostSteps);
-    return scaled(last.seat.turn * inverse(before.seat.turn), steps) * last.seat.turn;
+    const Vector3 step = last.seat.place - before.seat.place;
+    const Rotation turning = last.seat.turn * inverse(before.seat.turn);
+    const double byClock = std::clamp((now - last.time) / time, 0.0, kMostSteps);
+    const Rotation turnByClock = scaled(turning, byClock) * last.seat.turn;
+    if (speedBetween(before.seat.place, last.seat.place, time) < kStanding) {
+        return {.place = last.seat.place + step * byClock, .turn = turnByClock};
+    }
+    const double length = std::sqrt(dot(step, step));
+    const Vector3 ahead = step * (1.0 / length);
+    const auto wayWith = [&](const Rotation &turn) {
+        return dot(ahead, camera - rotate(turn, last.head) - last.seat.place);
+    };
+    const double steps = std::clamp(wayWith(turnByClock) / length, 0.0, kMostSteps);
+    const Rotation turn = scaled(turning, steps) * last.seat.turn;
+    return {.place = last.seat.place + rotate(turning, ahead) * wayWith(turn), .turn = turn};
 }
 
 void SeatView::leave() {

@@ -16,9 +16,9 @@ TEST(sdl_version_from_packed_number) {
 }
 
 TEST(settings_survive_their_file) {
-    const dtvr::Settings changed{.levelHorizon = true, .seatTravel = true};
+    const dtvr::Settings changed{.levelHorizon = true, .seatTravel = true, .mouseLook = false};
     const dtvr::Settings read = dtvr::parseSettings(dtvr::formatSettings(changed));
-    CHECK(read.levelHorizon && read.seatTravel);
+    CHECK(read.levelHorizon && read.seatTravel && !read.mouseLook);
 }
 
 TEST(damaged_settings_keep_their_defaults) {
@@ -26,4 +26,5 @@ TEST(damaged_settings_keep_their_defaults) {
         dtvr::parseSettings("level_horizon = maybe\nno equals sign\n = on\nother = on\r\n\tseat_travel=on \r\n");
     CHECK(!read.levelHorizon);
     CHECK(read.seatTravel);
+    CHECK(read.mouseLook);  // not in the file
 }

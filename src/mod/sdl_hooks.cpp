@@ -41,6 +41,16 @@ stereo::StereoView *activeView() {
     return hooks.device != nullptr && GetCurrentThreadId() == hooks.thread ? &hooks.view : nullptr;
 }
 
+// SDL calls this for every event, while the game asks for them.
+bool SDLCALL watchEvent(void * /*userdata*/, SDL_Event *event) {
+    if (event->type == SDL_EVENT_MOUSE_MOTION) {
+        if (stereo::StereoView *view = activeView(); view != nullptr) {
+            view->mouseMoved(event->motion.xrel, event->motion.yrel);
+        }
+    }
+    return true;  // not used
+}
+
 void startHeadset(SDL_GPUDevice *device) {
     HookState &hooks = state();
     if (device == nullptr || hooks.device != nullptr) {
@@ -55,6 +65,9 @@ void startHeadset(SDL_GPUDevice *device) {
         hooks.interfaceMirror.start(device, hooks.realSdl);
         hooks.thread = GetCurrentThreadId();
         hooks.device = device;
+        if (!hooks.realSdl.SDL_AddEventWatch(&watchEvent, nullptr)) {
+            log::info("the mouse cannot turn the view in a cab: {}", hooks.realSdl.SDL_GetError());
+        }
     }
 }
 
@@ -76,6 +89,7 @@ void SDLCALL destroyDevice(SDL_GPUDevice *device) {
         hooks.view.stop();
         hooks.interfaceMirror.stop();
         hooks.device = nullptr;
+        hooks.realSdl.SDL_RemoveEventWatch(&watchEvent, nullptr);
     }
     hooks.sdl.SDL_DestroyGPUDevice(device);
 }

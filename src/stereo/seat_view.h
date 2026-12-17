@@ -36,7 +36,7 @@ class SeatView {
         double time = 0.0;
     };
 
-    static Rotation turnAfter(const Frame &before, const Frame &last, double now);
+    static Pose seatAfter(const Frame &before, const Frame &last, const Vector3 &camera, double now);
     void leave();
 
     Pose camera_;  // the game's, in the frame being drawn

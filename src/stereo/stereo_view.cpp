@@ -2,6 +2,7 @@
 // and the interface to the headset once the game has sent its commands to the graphics card.
 #include "stereo/stereo_view.h"
 #include <algorithm>
+#include <utility>
 #include "mod/game_gpu.h"
 #include "mod/log.h"
 #include "mod/module_paths.h"
@@ -27,6 +28,11 @@ bool StereoView::start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const S
 void StereoView::stop() {
     headset_.stop();
     releaseEyeTextures();
+}
+
+void StereoView::mouseMoved(double right, double down) {
+    mouseRight_ += right;
+    mouseDown_ += down;
 }
 
 void StereoView::windowRequested(SDL_GPUCommandBuffer *commands) {
@@ -64,6 +70,7 @@ void StereoView::handleKeys(const xr::EyeViews &views) {
     if (recenterKey_.pressed() || !origin_) {
         origin_ = originAt(views[0], views[1]);
         seatView_.takeEyePlace();
+        mouseLook_.center();
         log::write("stereo: recentered");
     }
     if (horizonKey_.pressed()) {
@@ -179,13 +186,21 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
 // What stands for the player's head in this frame.
 GameCamera StereoView::steadyCamera(const GameCamera &game) {
     const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
+    const double right = std::exchange(mouseRight_, 0.0);
+    const double down = std::exchange(mouseDown_, 0.0);
     const GameCamera camera = seatView_.camera(game, cabView_.update(game, now), now);
     if (seatView_.isFixed() != viewIsFixed_) {
         viewIsFixed_ = seatView_.isFixed();
         log::write(viewIsFixed_ ? "stereo: the view is fixed to the driver's seat"
                                 : "stereo: the view follows the game's camera");
     }
-    return settings_.levelHorizon ? withLevelHorizon(camera, viewIsFixed_) : camera;
+    const GameCamera level = settings_.levelHorizon ? withLevelHorizon(camera, viewIsFixed_) : camera;
+    if (!viewIsFixed_ || !settings_.mouseLook) {
+        mouseLook_.leave();
+        return level;
+    }
+    mouseLook_.update(right, down, game, camera);
+    return mouseLook_.turned(level);
 }
 
 // One call of the game's renderer, with the eye's camera, and its picture kept. The post-processing goes into the same

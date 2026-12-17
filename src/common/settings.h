@@ -15,12 +15,14 @@ constexpr const char *kSettingsFile = "DirtTownVR.ini";
 struct Settings {
     bool levelHorizon = false;  // the view does not lean with the machine or the ground
     bool seatTravel = false;    // the driver's seat bounces, as in the game
+    bool mouseLook = true;      // the mouse turns the view in a cab
 };
 
 namespace settings_text {
 
 constexpr std::string_view kLevelHorizon = "level_horizon";
 constexpr std::string_view kSeatTravel = "seat_travel";
+constexpr std::string_view kMouseLook = "mouse_look";
 constexpr std::string_view kOn = "on";
 constexpr std::string_view kOff = "off";
 
@@ -54,6 +56,8 @@ inline Settings parseSettings(const std::string &text) {
             settings_text::readSwitch(value, settings.levelHorizon);
         } else if (name == settings_text::kSeatTravel) {
             settings_text::readSwitch(value, settings.seatTravel);
+        } else if (name == settings_text::kMouseLook) {
+            settings_text::readSwitch(value, settings.mouseLook);
         }
     }
     return settings;
@@ -64,7 +68,7 @@ inline std::string formatSettings(const Settings &settings) {
         return std::string(name) + " = " + std::string(value ? settings_text::kOn : settings_text::kOff) + "\n";
     };
     return line(settings_text::kLevelHorizon, settings.levelHorizon) +
-           line(settings_text::kSeatTravel, settings.seatTravel);
+           line(settings_text::kSeatTravel, settings.seatTravel) + line(settings_text::kMouseLook, settings.mouseLook);
 }
 
 // The defaults when there is no file yet.

@@ -32,6 +32,7 @@ constexpr double kFrameTime = 1.0 / 144.0;            // seconds
 constexpr Vector3 kHead{0.0, 1.09, 0.035};            // from the seat, in its axes: the large loader's, as recorded
 constexpr Vector3 kHeadAside{0.12, 1.05, -0.08};      // the driver looks to the side
 constexpr Vector3 kHeadAtFirst{0.025, 1.074, 0.025};  // in the first frames after getting in, as recorded
+constexpr double kBendOfTheWay = 0.001;  // metres a turning machine leaves its straight way by, in one frame
 constexpr Vector3 kParked{188.5, 32.0, 164.2};
 
 double distance(const Vector3 &lhs, const Vector3 &rhs) {
@@ -128,13 +129,12 @@ TEST(seat_view_keeps_still_while_the_head_moves) {
         cab.draw(seat, kHead, rest);
     }
     constexpr int kFrames = 100;
-    for (int i = 0; i < kFrames; i++) {
+    for (int i = 0; i < kFrames; i++) {  // the mouse
         constexpr double kStep = 0.02;
         const Vector3 head = kHead + (kHeadAside - kHead) * std::sin(i * kStep);
         const GameCamera shown = cab.draw(seat, head, dtvr::aboutUp(i * kStep) * rest);
         CHECK(cab.view.isFixed());
-        constexpr double kOneFrame = 0.005;  // metres the head moves on the seat in a frame
-        CHECK_NEAR(distance(placeOf(shown), eyes), 0.0, kOneFrame);
+        CHECK_NEAR(distance(placeOf(shown), eyes), 0.0, kTolerance);
         CHECK_NEAR(angleBetween(turnOf(shown), seat.turn), 0.0, kTolerance);
     }
     cab.draw(seat, kHeadAside, rest);
@@ -154,7 +154,7 @@ TEST(seat_view_waits_for_the_head_to_settle) {
         cab.draw(seat, kHead, {});
     }
     const GameCamera shown = cab.draw(seat, kHeadAside, {});
-    CHECK_NEAR(distance(placeOf(shown) + rotate(seat.turn, kHead - kHeadAside), seat.place + kHead), 0.0, kTolerance);
+    CHECK_NEAR(distance(placeOf(shown), seat.place + kHead), 0.0, kTolerance);
 }
 
 TEST(seat_view_goes_with_the_machine) {
@@ -169,8 +169,24 @@ TEST(seat_view_goes_with_the_machine) {
         const Pose seat{.place = kParked + Vector3{kSpeed * time, 0.5 * time, 0.0}, .turn = turn};
         const GameCamera shown = cab.draw(seat, kHead, dtvr::aboutUp(0.35));  // the view turned to the tool
         if (i > 2) {
-            CHECK_NEAR(distance(placeOf(shown), seat.place + rotate(turn, kHead)), 0.0, kTolerance);
+            CHECK_NEAR(distance(placeOf(shown), seat.place + rotate(turn, kHead)), 0.0, kBendOfTheWay);
             CHECK_NEAR(angleBetween(turnOf(shown), turn), 0.0, kOneStepOfTurn);
+        }
+    }
+}
+
+TEST(seat_view_drives_on_while_the_head_moves) {
+    constexpr double kSpeed = 8.0;  // metres per second
+    constexpr int kFrames = 200;
+    Cab cab;
+    for (int i = 0; i < kFrames; i++) {
+        // The game moves the head in steps, aside and up: not along the way. Its frames are not evenly long.
+        const Vector3 head = i <= kSettled || i / 4 % 2 == 0 ? kHead : kHead + Vector3{0.02, 0.01, 0.0};
+        const double time = (i + (i % 3) * 0.2) * kFrameTime;
+        const Pose seat{.place = kParked + Vector3{0.0, 0.0, -kSpeed * time}, .turn = {}};
+        const GameCamera shown = cab.draw(seat, head, {});
+        if (i > kSettled) {
+            CHECK_NEAR(distance(placeOf(shown), seat.place + kHead), 0.0, kTolerance);
         }
     }
 }
@@ -184,7 +200,7 @@ TEST(seat_view_lasts_while_the_driver_is_out_of_sight) {
         const Pose seat{.place = kParked + Vector3{0.0, 0.0, kStep * i}, .turn = dtvr::aboutUp(0.01 * i)};
         const GameCamera shown = cab.draw(seat, kHead, rest, i < 5);
         if (i > 2) {
-            CHECK_NEAR(distance(placeOf(shown), seat.place + rotate(seat.turn, kHead)), 0.0, kTolerance);
+            CHECK_NEAR(distance(placeOf(shown), seat.place + rotate(seat.turn, kHead)), 0.0, kBendOfTheWay);
             CHECK_NEAR(angleBetween(turnOf(shown), seat.turn), 0.0, kTolerance);
         }
     }

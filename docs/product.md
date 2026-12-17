@@ -133,24 +133,27 @@ outlines, as distant pickets still had lines beside them, [ ] the product owner'
 
 Branch: `sprint-9-cab`, on top of sprint 8.
 
-**Goal:** in a cab, the view stays where the driver's eyes are and looks where the cab does, whatever the mouse, the
-driver's body or the bucket do.
+**Goal:** in a cab, the view stays where the driver's eyes are and looks where the cab does, whatever the driver's body or
+the bucket do. The mouse turns it around that fixed point, when the player wants so.
 
 Decided:
 
 - The cab is where the driver's seat is, found through the driver the game draws (the product owner's idea). How, and why
   it does not depend on the machine, is in `docs/architecture.md`.
-- The view follows neither the mouse nor the bucket, in a loader or an excavator, with the game's options on or off.
+- The view does not follow the bucket, in a loader or an excavator, with the game's options on or off.
 - The eyes' place is taken on getting in and when recentering. When the driver cannot be found, the view is the game's
   camera.
 - Level horizon is the same place with the cab's heading only.
+- The mouse turns the view in a cab around the eyes, as an option, on by default. F5 looks ahead again.
 
 Recorded on 2026-12-16 (branch `spike-seat`, not to be merged), in seven machines: the seat's place moved 0.0 mm while
 parked, also while the mouse moved; the game's camera breathed by 1 mm and moved by up to 24 cm with the mouse; a
 bending loader turned it by up to 20 degrees from the cab.
 
-Steps: [x] recordings, [x] the view, with unit tests, [x] the recordings replayed through it, [ ] headset test: mouse,
-loader bending, excavator turning, F5 and F6 in a cab, getting in and out.
+Steps: [x] recordings, [x] the view, with unit tests, [x] the recordings replayed through it, [x] first headset test:
+all good, but the view jittered when the mouse moved, as the head's steps showed for one frame each, [x] the seat worked
+out without the head, [x] the mouse turns the view, [ ] second headset test: mouse while parked and while driving, the
+option off, F5.
 
 ## Product Backlog
 
@@ -158,7 +161,10 @@ In order. Each item is refined when it comes up, not before. The current sprint'
 
 1. **Menus, dialogs and HUD in VR**, with a visible mouse cursor.
 2. **A Native mode:** the game's camera as it is, as a third choice beside Cab locked and level horizon.
-3. **On foot comfort.**
+3. **Moving the eyes in the cab:** keys to move the view's place forward and back, to the sides, and up and down, kept for
+   each machine, and a key to undo it. The view fixed to the seat already adds one offset in the seat's axes
+   (`src/stereo/seat_view.cpp`); what is missing is telling machines apart.
+4. **On foot comfort.**
 
 Bugs, to fix later:
 
