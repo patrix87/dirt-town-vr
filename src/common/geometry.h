@@ -76,6 +76,38 @@ inline Rotation aboutBack(double angle) {
 
 constexpr Vector3 kForward{0.0, 0.0, -1.0};
 
+// The rotation that takes the axes to these three unit vectors, square to each other.
+inline Rotation rotationToAxes(const Vector3 &right, const Vector3 &above, const Vector3 &back) {
+    const auto half = [](double squaredTwice) {
+        return std::sqrt(std::fmax(squaredTwice, 0.0)) * 0.5;
+    };
+    // Each part's size comes from the diagonal, and its sign from the others, seen from the largest part.
+    const Rotation sizes{half(1.0 + right.x - above.y - back.z), half(1.0 - right.x + above.y - back.z),
+                         half(1.0 - right.x - above.y + back.z), half(1.0 + right.x + above.y + back.z)};
+    const double sumXY = right.y + above.x;
+    const double sumXZ = back.x + right.z;
+    const double sumYZ = above.z + back.y;
+    const double turnX = above.z - back.y;
+    const double turnY = back.x - right.z;
+    const double turnZ = right.y - above.x;
+    if (sizes.w >= sizes.x && sizes.w >= sizes.y && sizes.w >= sizes.z) {
+        return {std::copysign(sizes.x, turnX), std::copysign(sizes.y, turnY), std::copysign(sizes.z, turnZ), sizes.w};
+    }
+    if (sizes.x >= sizes.y && sizes.x >= sizes.z) {
+        return {sizes.x, std::copysign(sizes.y, sumXY), std::copysign(sizes.z, sumXZ), std::copysign(sizes.w, turnX)};
+    }
+    if (sizes.y >= sizes.z) {
+        return {std::copysign(sizes.x, sumXY), sizes.y, std::copysign(sizes.z, sumYZ), std::copysign(sizes.w, turnY)};
+    }
+    return {std::copysign(sizes.x, sumXZ), std::copysign(sizes.y, sumYZ), sizes.z, std::copysign(sizes.w, turnZ)};
+}
+
+// Where something is, and how it is turned.
+struct Pose {
+    Vector3 place;
+    Rotation turn;
+};
+
 // Column by column, as the game keeps them: element (row, column) is at column * 4 + row.
 using Matrix4 = std::array<float, 16>;
 

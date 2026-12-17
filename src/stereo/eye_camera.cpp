@@ -9,8 +9,6 @@
 namespace dtvr::stereo {
 namespace {
 
-constexpr double kMaxPitch = 1.55;  // radians; straight up or down the game's yaw means nothing
-
 Matrix4 projectionMatrix(const EyeView &eye, const DepthRange &depth) {
     const double width = eye.right - eye.left;
     const double height = eye.up - eye.down;
@@ -76,28 +74,16 @@ TrackingOrigin originAt(const EyeView &leftEye, const EyeView &rightEye) {
 }
 
 EyeCamera eyeCamera(const GameCamera &game, const TrackingOrigin &origin, const EyeView &eye, double aspect) {
-    const Rotation worldFromGame =
-        aboutUp(-static_cast<double>(game.yaw)) * aboutRight(game.pitch) * aboutBack(game.roll);
-    const Rotation worldFromRoom = worldFromGame * aboutUp(-origin.heading);
+    const Rotation worldFromRoom = turnOf(game) * aboutUp(-origin.heading);
     const Rotation worldFromEye = worldFromRoom * eye.orientation;
     const Vector3 offset = rotate(worldFromRoom, eye.position - origin.position);
-    const Vector3 ahead = rotate(worldFromEye, kForward);
-    const double yaw = std::atan2(ahead.x, -ahead.z);
-    const double pitch = std::clamp(std::asin(std::clamp(ahead.y, -1.0, 1.0)), -kMaxPitch, kMaxPitch);
-    // How far the eye's right is above that of a level view.
-    const Rotation level = aboutUp(-yaw) * aboutRight(pitch);
-    const Vector3 right = rotate(worldFromEye, {1.0, 0.0, 0.0});
-    const double roll =
-        std::atan2(dot(right, rotate(level, {0.0, 1.0, 0.0})), dot(right, rotate(level, {1.0, 0.0, 0.0})));
 
     EyeCamera result{.camera = game, .view = eye, .worldFromEye = worldFromEye};
     GameCamera &camera = result.camera;
     camera.position[0] += offset.x;
     camera.position[1] += offset.y;
     camera.position[2] += offset.z;
-    camera.yaw = static_cast<float>(yaw);
-    camera.pitch = static_cast<float>(pitch);
-    camera.roll = static_cast<float>(roll);
+    turnTo(camera, worldFromEye);
     camera.fovDegrees = cullingFov(eye, aspect);
     return result;
 }

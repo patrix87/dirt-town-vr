@@ -23,6 +23,13 @@ struct alignas(32) GameCamera {
 
 constexpr std::size_t kGameCameraBytes = 56;  // what the game has of it
 
+// In the world, metres.
+Vector3 placeOf(const GameCamera &camera);
+
+// The camera's direction and lean as a rotation from its own axes to the world's, and the other way round.
+Rotation turnOf(const GameCamera &camera);
+void turnTo(GameCamera &camera, const Rotation &worldFromCamera);
+
 // Whether the values make sense for a camera: what the memory behind a pointer is checked with.
 bool plausible(const GameCamera &camera);
 

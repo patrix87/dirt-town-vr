@@ -63,6 +63,7 @@ const xr::EyeViews *StereoView::beginFrame() {
 void StereoView::handleKeys(const xr::EyeViews &views) {
     if (recenterKey_.pressed() || !origin_) {
         origin_ = originAt(views[0], views[1]);
+        seatView_.takeEyePlace();
         log::write("stereo: recentered");
     }
     if (horizonKey_.pressed()) {
@@ -120,6 +121,7 @@ std::span<const std::byte> StereoView::constants(std::span<const std::byte> data
     if (eye_ == nullptr) {
         return data;
     }
+    driver_.constants(floats);
     if (view && !replacement_ && isViewOf(*view, eye_->camera)) {
         replacement_.emplace(*view, eyeMatrices(*eye_, depthRange(*view)));
     }
@@ -159,19 +161,31 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
         followRenderers(call.renderer);
         return;
     }
-    const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
-    const bool inCab = cabView_.update(static_cast<double>(call.camera->nearM), now);
-    const GameCamera camera = settings_.levelHorizon ? withLevelHorizon(*call.camera, inCab) : *call.camera;
+    gameCamera_ = placeOf(*call.camera);
+    const GameCamera camera = steadyCamera(*call.camera);
     RenderCall steady = call;
     steady.camera = &camera;
     // The left eye last: the game then shows it in its window.
     const bool right = drawEye(original, steady, (*views)[1], 1);
+    seatView_.drawn(driver_.driver());
     const bool left = drawEye(original, steady, (*views)[0], 0);
     followRenderers(call.renderer);
     if (right && left) {
         sceneCommands_ = static_cast<SDL_GPUCommandBuffer *>(call.commands);
         described_ = true;
     }
+}
+
+// What stands for the player's head in this frame.
+GameCamera StereoView::steadyCamera(const GameCamera &game) {
+    const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
+    const GameCamera camera = seatView_.camera(game, cabView_.update(game, now), now);
+    if (seatView_.isFixed() != viewIsFixed_) {
+        viewIsFixed_ = seatView_.isFixed();
+        log::write(viewIsFixed_ ? "stereo: the view is fixed to the driver's seat"
+                                : "stereo: the view follows the game's camera");
+    }
+    return settings_.levelHorizon ? withLevelHorizon(camera, viewIsFixed_) : camera;
 }
 
 // One call of the game's renderer, with the eye's camera, and its picture kept. The post-processing goes into the same
@@ -182,6 +196,7 @@ bool StereoView::drawEye(RenderFunction original, const RenderCall &call, const 
     }
     const double aspect = static_cast<double>(sceneImage_.width) / std::max(sceneImage_.height, 1U);
     const EyeCamera eye = eyeCamera(*call.camera, *origin_, view, aspect);
+    driver_.eyeStarted(placeOf(eye.camera), gameCamera_);
     target_ = nullptr;
     replacement_.reset();
     pictureScale_ = pictureScale(*call.camera, view);

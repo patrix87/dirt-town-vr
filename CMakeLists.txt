@@ -45,7 +45,11 @@ add_library(dtvr_stereo_math STATIC
     "${SRC}/stereo/eye_camera.h"
     "${SRC}/stereo/eye_camera.cpp"
     "${SRC}/stereo/steady_camera.h"
-    "${SRC}/stereo/steady_camera.cpp")
+    "${SRC}/stereo/steady_camera.cpp"
+    "${SRC}/stereo/driver_figure.h"
+    "${SRC}/stereo/driver_figure.cpp"
+    "${SRC}/stereo/seat_view.h"
+    "${SRC}/stereo/seat_view.cpp")
 target_link_libraries(dtvr_stereo_math PUBLIC dtvr_common)
 dtvr_defaults(dtvr_stereo_math)
 

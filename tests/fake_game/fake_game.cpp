@@ -11,6 +11,7 @@
 #include <exception>
 #include <fstream>
 #include <iterator>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <windows.h>
@@ -29,6 +30,7 @@ constexpr int kFrames = 200;      // the mod watches candidates for the game's f
 constexpr int kMenuFrames = 110;  // the main menu, then the map; the fake headset is put on after that
 constexpr int kWindowSize = 64;
 constexpr double kCameraX = 10.0;
+constexpr float kCabNear = 0.05f;  // metres
 constexpr ImU32 kSheet = IM_COL32(0, 0, 255, 128);
 
 // Looks along -z, so the eyes are apart along x.
@@ -71,6 +73,24 @@ __declspec(noinline) void uploadView(SDL_GPUCommandBuffer *commands, const GameC
     SDL_PushGPUVertexUniformData(commands, 0, block.data(), sizeof block);
 }
 
+// The game's figure of a driver on the seat, whose head is at the game's camera: an object's matrices, then its joints.
+void uploadDriver(SDL_GPUCommandBuffer *commands, const GameCamera &eye) {
+    constexpr std::size_t kObjectFloats = 60;
+    constexpr std::size_t kJointFloats = 1280;
+    constexpr std::size_t kModelAt = 16;
+    constexpr double kSeatBelowHead = 1.1;                                        // metres
+    dtvr::Matrix4 model = dtvr::rotationMatrix(dtvr::aboutUp(std::numbers::pi));  // it looks along its own z
+    const std::array<float, 3> place{static_cast<float>(kCamera.position[0] - eye.position[0]),
+                                     static_cast<float>(kCamera.position[1] - kSeatBelowHead - eye.position[1]),
+                                     static_cast<float>(kCamera.position[2] - eye.position[2])};
+    std::ranges::copy(place, model.end() - 4);
+    std::array<float, kObjectFloats> object{};
+    std::ranges::copy(model, object.begin() + kModelAt);
+    const std::array<float, kJointFloats> joints{};
+    SDL_PushGPUVertexUniformData(commands, 0, object.data(), sizeof object);
+    SDL_PushGPUVertexUniformData(commands, 1, joints.data(), sizeof joints);
+}
+
 // With the arguments of the game's renderer.
 // NOLINTNEXTLINE(misc-const-correctness): the signature is the game's
 __declspec(noinline) void render(void *renderer, void *commandBuffer, void * /*world*/, const GameCamera *camera,
@@ -78,6 +98,7 @@ __declspec(noinline) void render(void *renderer, void *commandBuffer, void * /*w
     const auto *game = static_cast<const Game *>(renderer);
     auto *commands = static_cast<SDL_GPUCommandBuffer *>(commandBuffer);
     uploadView(commands, *camera);
+    uploadDriver(commands, *camera);
     SDL_GPUColorTargetInfo target{};
     target.texture = game->picture;
     target.load_op = SDL_GPU_LOADOP_CLEAR;
@@ -129,9 +150,12 @@ void drawInterface(SDL_GPUCommandBuffer *commands, SDL_GPUTexture *window) {
     SDL_EndGPURenderPass(pass);
 }
 
-// On a map the renderer is called from another place, and the size is not set just before it.
+// On a map the renderer is called from another place, and the size is not set just before it. The player is in a cab
+// and has turned the driver's head aside.
 __declspec(noinline) void drawMap(Game &game, SDL_GPUCommandBuffer *commands, float time) {
-    const GameCamera camera = kCamera;
+    GameCamera camera = kCamera;
+    camera.nearM = kCabNear;
+    camera.yaw = 1.0f;
     render(&game, commands, nullptr, &camera, time, nullptr);
     game.frame++;  // last, so the renderer returns here and not to this function's caller
 }
@@ -245,11 +269,9 @@ bool seatIsStill() {
     return travel == 0.0f && rate != 0.0f && damping != 0.0f;
 }
 
-bool logSays(const char *logFile, std::string_view text) {
+std::string logText(const char *logFile) {
     std::ifstream stream(logFile);
-    const std::string log(std::istreambuf_iterator<char>(stream), {});
-    std::printf("%s", log.c_str());
-    return log.find(text) != std::string::npos;
+    return {std::istreambuf_iterator<char>(stream), {}};
 }
 
 int play(bool headset, const char *logFile) {
@@ -272,8 +294,14 @@ int play(bool headset, const char *logFile) {
     }
     const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill();
     close(game);
+    const std::string log = logText(logFile);
+    std::printf("%s", log.c_str());
+    const auto says = [&log](std::string_view text) {
+        return log.find(text) != std::string::npos;
+    };
     const bool logged =
-        logSays(logFile, headset ? "stereo: 100 x 110 pixels per eye" : "headset: not connected; the game stays flat");
+        headset ? says("stereo: 100 x 110 pixels per eye") && says("stereo: the view is fixed to the driver's seat")
+                : says("headset: not connected; the game stays flat");
     std::puts(shown && logged ? "fake_game: ok" : "fake_game: FAILED");
     return shown && logged ? 0 : 1;
 }

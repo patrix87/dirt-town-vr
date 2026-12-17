@@ -222,25 +222,29 @@ TEST(level_horizon_takes_out_the_lean) {
 }
 
 TEST(cab_view_ignores_a_short_change) {
-    constexpr double kCabNear = 0.05;
-    constexpr double kOutsideNear = 0.3;
     constexpr int kShort = 20;  // frames at 100 per second
     constexpr int kLong = 50;
+    constexpr float kCabNear = 0.05f;  // metres
+    constexpr float kOutsideNear = 0.3f;
+    GameCamera inside = kCamera;
+    inside.nearM = kCabNear;
+    GameCamera outside = kCamera;
+    outside.nearM = kOutsideNear;
     dtvr::stereo::CabView view;
     int frame = 0;
-    const auto after = [&](int frames, double nearM) {
+    const auto after = [&](int frames, const GameCamera &camera) {
         bool inCab = false;
         for (int i = 0; i < frames; i++) {
             constexpr double kFrameTime = 0.01;  // seconds
             frame++;
-            inCab = view.update(nearM, frame * kFrameTime);
+            inCab = view.update(camera, frame * kFrameTime);
         }
         return inCab;
     };
-    CHECK(after(1, kCabNear));  // at once at the start
-    CHECK(after(kShort, kOutsideNear));
-    CHECK(after(kShort, kCabNear));
-    CHECK(after(kShort, kOutsideNear));  // the first change does not count any more
-    CHECK(!after(kLong, kOutsideNear));
-    CHECK(after(kLong, kCabNear));
+    CHECK(!after(1, outside));
+    CHECK(after(1, inside));  // at once
+    CHECK(after(kShort, outside));
+    CHECK(after(kShort, inside));
+    CHECK(after(kShort, outside));  // the first change does not count any more
+    CHECK(!after(kLong, outside));
 }

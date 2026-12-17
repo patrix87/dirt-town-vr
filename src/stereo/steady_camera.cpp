@@ -3,30 +3,29 @@
 
 namespace dtvr::stereo {
 
-bool CabView::update(double nearM, double now) {
-    constexpr double kCabBelow = 0.15;  // metres, between the two distances
-    constexpr double kLasting = 0.3;    // seconds
-    const bool seen = nearM < kCabBelow;
-    if (seen == inCab_ || !started_) {
-        started_ = true;
-        inCab_ = seen;
-        changedAt_.reset();
-        return inCab_;
-    }
-    if (!changedAt_) {
-        changedAt_ = now;
-    }
-    if (now - *changedAt_ >= kLasting) {
-        inCab_ = seen;
-        changedAt_.reset();
+bool isCabCamera(const GameCamera &camera) {
+    constexpr float kCabBelow = 0.15f;  // metres, between the two distances
+    return camera.nearM < kCabBelow;
+}
+
+bool CabView::update(const GameCamera &camera, double now) {
+    constexpr double kLasting = 0.3;  // seconds
+    if (isCabCamera(camera)) {
+        inCab_ = true;
+        leftAt_.reset();
+    } else if (inCab_) {
+        if (!leftAt_) {
+            leftAt_ = now;
+        }
+        inCab_ = now - *leftAt_ < kLasting;
     }
     return inCab_;
 }
 
-GameCamera withLevelHorizon(const GameCamera &game, bool inCab) {
-    GameCamera level = game;
+GameCamera withLevelHorizon(const GameCamera &camera, bool fixedToSeat) {
+    GameCamera level = camera;
     level.roll = 0.0f;
-    if (inCab) {
+    if (fixedToSeat) {
         level.pitch = 0.0f;
     }
     return level;

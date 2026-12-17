@@ -51,12 +51,23 @@ each part is built:
   it draws panels sharper than a picture inside the eyes' images would be. The mouse cursor is a second, small panel
   just in front, at the mouse's place in the window. It is there when the game shows Windows' cursor; in play the game
   hides that one and may draw its own, which is part of the interface. Both also show without a scene, as while loading.
-- **The camera in a cab:** the game knows where every cab is, also of new and modded machines, so its own camera is
-  used as it is. The mod only keeps the driver's seat still, by changing `seat_travel` to 0 as the game reads its
-  machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values it is
-  called with. Whether the view turns to the bucket is an option in the game's menu.
-- **Level horizon:** an option; the game's camera loses its roll before the eyes are placed, and in a cab its pitch too
-  (`src/stereo/steady_camera.cpp`). A cab is told by the camera's near distance.
+- **The view in a cab** is fixed to the driver's seat, not to the game's camera: that one is on the driver's head, which
+  the mouse turns and slides by up to 24 cm, and some machines turn it towards their tool.
+  - *The seat* is found through the driver the game draws (`src/stereo/driver_figure.cpp`). A figure comes with one
+    matrix for the whole of it, then its joints; the head only moves joints, so the matrix is the place on the seat. The
+    driver is the figure whose head is at the game's camera. No name, shape or address of a machine is used, so new and
+    modded machines work too.
+  - *The view* (`src/stereo/seat_view.cpp`) keeps the place the driver's eyes have just after getting in, or at the last
+    recenter, and looks where the seat does. The game gives the figure after the view of the same frame, so the seat is
+    worked out from the frames before and the camera's own movement. In recordings of seven machines that was right to
+    0.3 mm in most frames, and to 4 mm in 95 of 100.
+  - *Without a driver* (a mod may leave it out) the view is the game's camera, and the log says which of the two it is. A
+    driver that is out of sight for a while keeps its place by the game's camera.
+  - *The seat's bounce:* the driver sits on the part that bounces, so the mod changes `seat_travel` to 0 as the game reads
+    its machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values
+    it is called with.
+- **Level horizon:** an option; the camera loses its roll before the eyes are placed, and the view fixed to the seat its
+  pitch too (`src/stereo/steady_camera.cpp`). A cab is told by the camera's near distance.
 - **Settings:** `DirtTownVR.ini` beside the mod, read when the game starts. The launcher writes it, and the mod when the
   player changes a setting in the game (`src/common/settings.h`).
 - **Axes:** world and room have x right, y up and -z forward, in metres. The room turns, tilts and leans with the
@@ -99,6 +110,8 @@ each part is built:
 | `src/stereo/game_camera.h`, `src/stereo/game_camera.cpp` | the game's camera and view block: recognising them, replacing the matrices (unit tested) |
 | `src/stereo/eye_camera.h`, `src/stereo/eye_camera.cpp` | the camera and matrices of an eye, from the game's camera and the headset (unit tested) |
 | `src/stereo/steady_camera.h`, `src/stereo/steady_camera.cpp` | telling a cab from other views, and the level horizon (unit tested) |
+| `src/stereo/driver_figure.h`, `src/stereo/driver_figure.cpp` | where the driver sits, from the figures the game draws (unit tested) |
+| `src/stereo/seat_view.h`, `src/stereo/seat_view.cpp` | the view fixed to the driver's seat (unit tested) |
 | `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |
 | `src/gamedata/named_reader.h`, `src/gamedata/named_reader.cpp` | finding the function that reads a setting, by the settings' names (unit tested) |
 | `src/common/geometry.h` | vectors, rotations and matrices |
@@ -130,6 +143,7 @@ each part is built:
 | `tests/gamedata_test.cpp` | the unit tests of the search for the game's setting readers |
 | `tests/windows/hook_test.cpp` | MinHook on a function with AVX instructions, as the game has |
 | `tests/stereo_test.cpp` | the unit tests of the stereo view's maths |
+| `tests/seat_test.cpp` | the unit tests of the view fixed to the driver's seat |
 | `tests/ui_test.cpp` | the unit tests of the panels' places and the cursor's picture |
 | `tests/fake_game/fake_game.cpp` | a stand-in for the game, with a renderer and an interface like the game's; ctest runs it flat and in VR |
 | `tests/fake_headset/fake_headset.h`, `tests/fake_headset/fake_headset.cpp` | an OpenXR runtime for tests: a headset nobody wears |
