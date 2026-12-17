@@ -161,7 +161,11 @@ frames, [ ] headset test of that, with several machines and on a busy map.
 In order. Each item is refined when it comes up, not before. The current sprint's item is in "Current sprint".
 
 1. **Menus, dialogs and HUD in VR**, with a visible mouse cursor.
-2. **A Native mode:** the game's camera as it is, as a third choice beside Cab locked and level horizon.
+2. **The right stick turns the view in a cab.** Now only the mouse does. The stick also works a loader's or an
+   excavator's controls, and a bending loader turns the game's camera by up to 33 degrees a second by itself (95 of 100
+   moments, recorded 2026-12-16), so the game's camera alone does not tell whether the player is looking around.
+   Also not followed yet: the game's mouse sensitivity and its options to invert the mouse and the stick.
+   Then **a Native mode:** the game's camera as it is, as a third choice beside Cab locked and level horizon.
 3. **Moving the eyes in the cab:** keys to move the view's place forward and back, to the sides, and up and down, kept for
    each machine, and a key to undo it. The view has one place, so this adds an offset in the seat's axes in
    `src/stereo/seat_view.cpp`; what is missing is telling machines apart.
@@ -175,12 +179,30 @@ Bugs, to fix later:
 - **Half the frame rate while the headset is off:** the mod then waits for the headset's next frame twice in each frame
   of the game, once at the window's image and once at the scene. Seen in the fake game, not measured in Dirt Town.
 
+- **The extra drawing for the seat runs longer than needed:** while parked, until the machine has moved, and for 0.3 s
+  after leaving a cab. The log then also says that the seat is asked from the renderer, though the cab was left.
+- **No picture of the world when tracking is lost** for a moment: the eyes' last place could be used.
+
+Performance, in the order to look at it. Measured on an RTX 4090: 0.7 to 2.5 ms of the processor for both eyes, of 6.9 ms
+at 144 Hz. Not measured: the graphics card, and the game's own work. Some runs fell to 93 to 135 frames per second.
+
+1. Log the times of the graphics card, the processor and the game every few seconds, then play on the Valley map.
+2. The two flaws with waiting and the extra drawing, above.
+3. Shadows once for both eyes instead of for each: perhaps the largest gain, and perhaps the cure for the wrong shadows.
+   Not known to be possible.
+4. Leave out the corners of the picture that the lenses never show (OpenXR's visibility mask).
+5. One copy of each eye's picture instead of two.
+6. A resolution setting in the launcher, for slower computers.
+7. Give the runtime the depth as well, so it can do better when a frame is late.
+
 Left to the game's developers:
 
 - **A loader's cab view moves with the bucket**, with the game's "Cab follows the bucket" on or off, and also without
   the mod; an excavator's does not. The option (read at game+0x8efe4f) only decides whether the bucket is added to the
   view, by `cab.follow_share`, and the mod setting that share to 0 did not help. The cab may tilt on its tyres. The
-  view fixed to the cab (sprint 9) should end this in the headset.
+  view fixed to the cab (sprint 9) ends this in the headset. The half turn is in the game's code, not a number it reads.
+  In the official mod format it is an option, `face_between`: the example loader without that line would be a loader
+  whose view does not turn, as a separate machine.
 
 Done:
 
