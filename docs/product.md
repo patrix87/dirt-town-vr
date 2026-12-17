@@ -136,15 +136,22 @@ In order. Each item is refined when it comes up, not before. The current sprint'
 2. **A view fixed to the cab.** The game's cab camera sits on the driver's head, so it slides when the mouse turns that
    head, and probably moves with the seated driver's small movements too. The driver's head is a good place to start
    from, but the view must then stay fixed to the cab. Design, not built yet:
-   - *The cab* is the group of the machine's parts that share a turn and in which the driver's head keeps its place,
-     measured in each frame from what the game draws in that same frame: no smoothing and no guessing ahead.
+   - *The cab* is where the driver's seat is (the product owner's idea). The game allows a machine one `[[seat]]`, also in
+     mods, and seats the driver on it. It draws the driver with one place and turn for the whole figure, and the bones
+     apart from that (`skin_vs`: a 240 byte block, then 5120 bytes of joints), so the mouse, the neck and the idle
+     movements should leave that place alone. The driver is the figure whose head is at the camera.
+   - *To check:* whether that place really keeps still in the cab, which way it faces in a loader that bends in the
+     middle, and whether the game gives it early enough in the frame. If not: the group of the machine's parts that
+     share a turn and in which the driver's head keeps its place, measured in each frame from what the game draws in it.
+   - *Example machines:* the developers' example mods (a zip on the game's Discord server, says their news of
+     2026-12-13) have the game's own pickup truck and large wheel loader, which show how a seat is described.
    - *The eye's place* in the cab is taken from the driver's head once, on getting in and when recentering, then kept.
    - *The directions* are the cab's own axes, not the camera's: the mouse no longer moves or tilts the view.
    - *The modes:* Cab locked is that place with the cab's turn; level horizon is that place with the cab's heading only;
      Native is the game's camera as it is.
    - *Game updates, new machines and mods:* nothing depends on a machine's name, its shape or an address in the game.
      When no cab can be told for certain, the view is the game's camera, as now, and the log says so.
-   - *First step:* a test build that records the game's camera and the parts around it during a short drive, so the
+   - *First step:* a test build that records the game's camera, the driver and the parts around it in a short drive, so the
      design is tried on real data, which then serves the unit tests.
 3. **On foot comfort.**
 
