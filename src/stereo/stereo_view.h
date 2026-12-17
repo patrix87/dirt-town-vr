@@ -17,6 +17,7 @@
 #include "stereo/mouse_look.h"
 #include "stereo/renderer_finder.h"
 #include "stereo/resize_finder.h"
+#include "stereo/seat_memory.h"
 #include "stereo/seat_view.h"
 #include "stereo/steady_camera.h"
 #include "ui/interface_mirror.h"
@@ -107,6 +108,7 @@ class StereoView {
     Hotkey horizonKey_{VK_F6};
     CabView cabView_;
     SeatView seatView_;
+    SeatMemory seatMemory_;
     MouseLook mouseLook_;
     DriverFigure driver_;
 
@@ -122,6 +124,7 @@ class StereoView {
     SDL_GPUTextureCreateInfo largestImage_{};
 
     // While an eye is drawn.
+    Vector3 gameCamera_;  // the place of the game's own camera
     const EyeCamera *eye_ = nullptr;
     SDL_GPUTexture *target_ = nullptr;                // the last image a render call drew into
     std::optional<ViewReplacement> replacement_;      // the game's view of the eye's camera, and the eye's

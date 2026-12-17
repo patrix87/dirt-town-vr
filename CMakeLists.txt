@@ -190,6 +190,8 @@ if(WIN32)
         "${SRC}/mod/game_gpu.h"
         "${SRC}/mod/game_gpu.cpp"
         "${SRC}/gamedata/driver_seat.h"
+        "${SRC}/stereo/seat_memory.h"
+        "${SRC}/stereo/seat_memory.cpp"
         "${SRC}/gamedata/driver_seat.cpp"
         "${SRC}/xr/openxr_d3d12.h"
         "${SRC}/xr/headset.h"

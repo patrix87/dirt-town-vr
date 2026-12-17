@@ -10,10 +10,17 @@
 
 namespace dtvr::stereo {
 
+// How a figure sits or stands, from its place and its own axes, in the world: it looks along the third. Turned as a
+// camera is, with -z ahead. Nothing when these are not the axes of a figure.
+std::optional<Pose> figurePose(const Vector3 &place, const Vector3 &left, const Vector3 &above, const Vector3 &ahead);
+
+// How far a head is from straight above a seat, metres; nothing when it is not the head of who sits there.
+std::optional<double> headAside(const Pose &seat, const Vector3 &head);
+
 class DriverFigure {
   public:
-    // The game begins to draw from its own camera's place, which is on the driver's head. In the world, metres.
-    void started(const Vector3 &gameCamera);
+    // The game begins to draw from this place. Its own camera is on the driver's head. Both in the world, metres.
+    void started(const Vector3 &from, const Vector3 &gameCamera);
 
     // The shader constants the game gives while it draws.
     void constants(std::span<const float> data);
@@ -27,6 +34,7 @@ class DriverFigure {
   private:
     static constexpr std::size_t kObjectFloats = 60;  // of an object: first a matrix with the view in it, then its own
 
+    Vector3 from_;
     Vector3 gameCamera_;
     std::array<float, kObjectFloats> object_{};  // the last one given
     std::optional<Pose> driver_;

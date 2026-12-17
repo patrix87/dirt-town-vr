@@ -14,6 +14,7 @@
 #include <numbers>
 #include <string>
 #include <string_view>
+#include <vector>
 #include <windows.h>
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -26,7 +27,7 @@ namespace {
 using dtvr::stereo::GameCamera;
 
 constexpr int kSkipped = 77;
-constexpr int kFrames = 200;      // the mod watches candidates for the game's functions for 90 of them
+constexpr int kFrames = 400;      // the mod watches candidates for the game's functions for 90 of them
 constexpr int kMenuFrames = 110;  // the main menu, then the map; the fake headset is put on after that
 constexpr int kWindowSize = 64;
 constexpr double kCameraX = 10.0;
@@ -51,6 +52,25 @@ struct Game {
     Uint32 height = 0;
     int frame = 0;
 };
+
+// As the game keeps what it draws: the driver is one of many in a list.
+struct Drawn {
+    dtvr::Matrix4 axes{};  // by columns; the place in the fourth is not used
+    std::array<double, 4> place{};
+    std::array<double, 4> other{};
+};
+
+std::vector<Drawn> &drawnList() {
+    constexpr std::size_t kDrawn = 100;
+    static std::vector<Drawn> list(kDrawn);
+    return list;
+}
+
+std::size_t &driverAt() {
+    constexpr std::size_t kAtFirst = 42;
+    static std::size_t place = kAtFirst;
+    return place;
+}
 
 int fail(const char *what) {
     std::printf("fake_game: FAILED %s: %s\n", what, SDL_GetError());
@@ -78,12 +98,11 @@ void uploadDriver(SDL_GPUCommandBuffer *commands, const GameCamera &eye) {
     constexpr std::size_t kObjectFloats = 60;
     constexpr std::size_t kJointFloats = 1280;
     constexpr std::size_t kModelAt = 16;
-    constexpr double kSeatBelowHead = 1.1;                                        // metres
-    dtvr::Matrix4 model = dtvr::rotationMatrix(dtvr::aboutUp(std::numbers::pi));  // it looks along its own z
-    const std::array<float, 3> place{static_cast<float>(kCamera.position[0] - eye.position[0]),
-                                     static_cast<float>(kCamera.position[1] - kSeatBelowHead - eye.position[1]),
-                                     static_cast<float>(kCamera.position[2] - eye.position[2])};
-    std::ranges::copy(place, model.end() - 4);
+    const Drawn &driver = drawnList().at(driverAt());
+    dtvr::Matrix4 model = driver.axes;
+    for (std::size_t i = 0; i < 3; i++) {
+        model.at(model.size() - 4 + i) = static_cast<float>(driver.place.at(i) - eye.position.at(i));
+    }
     std::array<float, kObjectFloats> object{};
     std::ranges::copy(model, object.begin() + kModelAt);
     const std::array<float, kJointFloats> joints{};
@@ -156,6 +175,18 @@ __declspec(noinline) void drawMap(Game &game, SDL_GPUCommandBuffer *commands, fl
     GameCamera camera = kCamera;
     camera.nearM = kCabNear;
     camera.yaw = 1.0f;
+    constexpr double kMetresPerFrame = 0.05;
+    constexpr double kSeatBelowHead = 1.1;
+    camera.position[2] += kMetresPerFrame * game.frame;
+    constexpr int kReordered = 300;  // the frame in which something new comes before the driver
+    if (game.frame == kReordered) {
+        drawnList().insert(drawnList().begin(), Drawn{});
+        driverAt()++;
+    }
+    Drawn &driver = drawnList().at(driverAt());
+    driver.axes = dtvr::rotationMatrix(dtvr::aboutUp(std::numbers::pi));  // it looks along its own z
+    driver.place = camera.position;
+    driver.place[1] -= kSeatBelowHead;
     render(&game, commands, nullptr, &camera, time, nullptr);
     game.frame++;  // last, so the renderer returns here and not to this function's caller
 }
@@ -296,12 +327,16 @@ int play(bool headset, const char *logFile) {
     close(game);
     const std::string log = logText(logFile);
     std::printf("%s", log.c_str());
-    const auto says = [&log](std::string_view text) {
-        return log.find(text) != std::string::npos;
+    const auto times = [&log](std::string_view text) {
+        int count = 0;
+        for (std::size_t at = log.find(text); at != std::string::npos; at = log.find(text, at + 1)) {
+            count++;
+        }
+        return count;
     };
-    const bool logged =
-        headset ? says("stereo: 100 x 110 pixels per eye") && says("stereo: the view is fixed to the driver's seat")
-                : says("headset: not connected; the game stays flat");
+    const bool logged = headset ? times("stereo: 100 x 110 pixels per eye") > 0 &&
+                                      times("stereo: the seat is read from the game's memory") == 2
+                                : times("headset: not connected; the game stays flat") > 0;
     std::puts(shown && logged ? "fake_game: ok" : "fake_game: FAILED");
     return shown && logged ? 0 : 1;
 }

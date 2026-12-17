@@ -57,9 +57,15 @@ each part is built:
     matrix for the whole of it, then its joints; the head only moves joints, so the matrix is the place on the seat. The
     driver is the figure whose head is at the game's camera. No name, shape or address of a machine is used, so new and
     modded machines work too.
-  - *In time:* the game tells the seat's place only while it draws, when the view is settled already. So in a cab its
-    renderer runs once more, before the eyes, looking straight down at the driver. What that draws into images of the
-    scene's size is dropped (`StereoView::seatNow`). Working the place out from the frames before was tried: the game's
+  - *In time:* the game tells the seat's place while it draws, when the view is settled already. But it keeps the place
+    and the turn of what it draws in a list in its memory, before it draws. So just after getting in, the mod learns
+    where (`src/stereo/seat_memory.cpp`): its renderer runs once more in each frame, before the eyes, looking straight
+    down at the driver, and what that draws into images of the scene's size is dropped (`StereoView::seatNow`). With the
+    seat from that, the mod looks through the game's memory, 4 MB in a frame, for the same numbers, and takes a place
+    that was right before the drawing in 20 frames in which the machine moved. From then on it only reads there. Each
+    frame it compares that with the driver the eyes' drawing shows, and learns again when they differ, as when the game
+    puts its list in another order. If it finds nothing, it goes on asking the renderer. No address is built in, only
+    that the turn is 64 bytes before the place. Working the place out from the frames before was tried: the game's
     frames are not evenly long, and the cab jittered.
   - *The view* (`src/stereo/seat_view.cpp`) takes its height above the seat from the driver just after getting in, as it
     differs between machines, and keeps it.
@@ -114,6 +120,7 @@ each part is built:
 | `src/stereo/eye_camera.h`, `src/stereo/eye_camera.cpp` | the camera and matrices of an eye, from the game's camera and the headset (unit tested) |
 | `src/stereo/steady_camera.h`, `src/stereo/steady_camera.cpp` | telling a cab from other views, and the level horizon (unit tested) |
 | `src/stereo/driver_figure.h`, `src/stereo/driver_figure.cpp` | where the driver sits, from the figures the game draws (unit tested) |
+| `src/stereo/seat_memory.h`, `src/stereo/seat_memory.cpp` | the driver's seat from the game's memory, before the game draws |
 | `src/stereo/seat_view.h`, `src/stereo/seat_view.cpp` | the view from a fixed place above the driver's seat (unit tested) |
 | `src/stereo/mouse_look.h`, `src/stereo/mouse_look.cpp` | turning the view in a cab with the mouse (unit tested) |
 | `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |

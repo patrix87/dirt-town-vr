@@ -126,7 +126,7 @@ std::span<const std::byte> StereoView::constants(std::span<const std::byte> data
     if (view && headset_.running()) {
         finder_.viewUploaded();
     }
-    if (asking_) {
+    if (asking_ || eye_ != nullptr) {
         driver_.constants(floats);
     }
     if (eye_ == nullptr) {
@@ -176,6 +176,9 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
     steady.camera = &camera;
     // The left eye last: the game then shows it in its window.
     const bool right = drawEye(original, steady, (*views)[1], 1);
+    if (viewIsFixed_ && driver_.driver()) {
+        seatMemory_.check(*driver_.driver());
+    }
     const bool left = drawEye(original, steady, (*views)[0], 0);
     followRenderers(call.renderer);
     if (right && left) {
@@ -188,6 +191,10 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
 GameCamera StereoView::steadyCamera(RenderFunction original, const RenderCall &call) {
     const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
     const bool inCab = cabView_.update(*call.camera, now);
+    if (!inCab) {
+        seatMemory_.leave();
+    }
+    gameCamera_ = placeOf(*call.camera);
     const GameCamera camera =
         seatView_.camera(*call.camera, inCab ? seatNow(original, call) : std::optional<Pose>(), now);
     if (seatView_.isFixed() != viewIsFixed_) {
@@ -202,18 +209,25 @@ GameCamera StereoView::steadyCamera(RenderFunction original, const RenderCall &c
 
 // Where the driver's seat is in this frame. The game tells it only while it draws, when the view is settled already. So
 // its renderer runs once before, looking straight down at the driver from the game's own camera, which leaves out most
-// of the world; and what it draws into the scene's images is dropped, as both eyes draw over them.
+// of the world; and what it draws into the scene's images is dropped, as both eyes draw over them. That is only until
+// the mod has found where the game keeps the seat.
 std::optional<Pose> StereoView::seatNow(RenderFunction original, const RenderCall &call) {
+    if (std::optional<Pose> seat = seatMemory_.read(gameCamera_); seat) {
+        return seat;
+    }
     constexpr float kDown = -1.5f;        // radians
     constexpr float kFovDegrees = 60.0f;  // the driver's legs and the seat are in it
     GameCamera down = *call.camera;
     down.pitch = kDown;
     down.roll = 0.0f;
     down.fovDegrees = kFovDegrees;
-    driver_.started(placeOf(down));
+    driver_.started(gameCamera_, gameCamera_);
     asking_ = true;
     original(call.renderer, call.commands, call.world, &down, call.time, call.commands);
     asking_ = false;
+    if (driver_.driver()) {
+        seatMemory_.learn(*driver_.driver());
+    }
     return driver_.driver();
 }
 
@@ -225,6 +239,7 @@ bool StereoView::drawEye(RenderFunction original, const RenderCall &call, const 
     }
     const double aspect = static_cast<double>(sceneImage_.width) / std::max(sceneImage_.height, 1U);
     const EyeCamera eye = eyeCamera(*call.camera, *origin_, view, aspect);
+    driver_.started(placeOf(eye.camera), gameCamera_);
     target_ = nullptr;
     replacement_.reset();
     pictureScale_ = pictureScale(*call.camera, view);

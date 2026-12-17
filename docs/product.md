@@ -151,9 +151,10 @@ parked, also while the mouse moved; the game's camera breathed by 1 mm and moved
 bending loader turned it by up to 20 degrees from the cab.
 
 Steps: [x] recordings, [x] a first version that worked the seat's place out from the frames before: it jittered, [x] a
-second one, with the game's camera and its settings for the head: the camera still moved by 11 cm to each side, [x] the
-third asks the game for the seat before each frame, [ ] headset test: mouse while parked and while driving, loader
-bending, F5 and F6 after looking aside, getting in and out, the frame rate.
+second one, with the game's camera and its settings for the head: the camera still moved by 11 cm to each side, [x] a
+third that asks the game's renderer for the seat before each frame: flawless in the headset, but it costs 0.3 to 1 ms of
+each frame on a fast PC, [x] the seat read from the game's memory, where it was right before the drawing in all of 2000
+frames, [ ] headset test of that, with several machines and on a busy map.
 
 ## Product Backlog
 

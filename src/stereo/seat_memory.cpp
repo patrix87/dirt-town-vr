@@ -1,0 +1,163 @@
+// seat_memory.cpp - finding and reading the seat in the game's memory. It is only read with a Windows function that
+// fails, instead of crashing, where the game has given memory back.
+#include "stereo/seat_memory.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <windows.h>
+#include "mod/log.h"
+#include "stereo/driver_figure.h"
+
+namespace dtvr::stereo {
+namespace {
+
+constexpr int kConfirmed = 20;       // frames
+constexpr double kSamePlace = 1e-4;  // metres
+constexpr double kSameTurn = 1e-3;   // of a unit vector
+
+// As the game keeps it (seen 2026-12-17): the figure's three axes, each with a fourth number, then something else of 16
+// bytes, then the place in the world.
+struct Layout {
+    std::array<std::array<float, 4>, 3> axes;
+    std::array<float, 4> other;
+    std::array<double, 3> place;
+};
+
+constexpr std::size_t kPlaceAt = offsetof(Layout, place);
+
+std::size_t readMemory(std::uint64_t from, void *into, std::size_t size) {
+    SIZE_T got = 0;
+    // NOLINTNEXTLINE(performance-no-int-to-ptr): an address worked out from a search
+    ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void *>(from), into, size, &got);
+    return got;
+}
+
+std::optional<Pose> seatAt(std::uint64_t placeAddress) {
+    Layout layout{};
+    if (readMemory(placeAddress - kPlaceAt, &layout, sizeof layout) != sizeof layout) {
+        return std::nullopt;
+    }
+    const auto axis = [&layout](std::size_t index) {
+        const std::array<float, 4> &values = layout.axes.at(index);
+        return Vector3{values[0], values[1], values[2]};
+    };
+    return figurePose({layout.place[0], layout.place[1], layout.place[2]}, axis(0), axis(1), axis(2));
+}
+
+bool isSame(const Pose &lhs, const Pose &rhs) {
+    const Vector3 apart = lhs.place - rhs.place;
+    const Vector3 turned = rotate(lhs.turn, kForward) - rotate(rhs.turn, kForward);
+    return dot(apart, apart) < kSamePlace * kSamePlace && dot(turned, turned) < kSameTurn * kSameTurn;
+}
+
+// Memory a program keeps its data in: not its files, and not the graphics card's, which is very slow to read.
+bool holdsData(const MEMORY_BASIC_INFORMATION &region) {
+    constexpr DWORD kNot = PAGE_GUARD | PAGE_WRITECOMBINE | PAGE_NOCACHE;
+    return region.State == MEM_COMMIT && region.Type == MEM_PRIVATE && (region.Protect & PAGE_READWRITE) != 0 &&
+           (region.Protect & kNot) == 0;
+}
+
+}  // namespace
+
+std::optional<Pose> SeatMemory::read(const Vector3 &gameCamera) {
+    std::optional<Pose> best;
+    for (Place &place : places_) {
+        place.seat = seatAt(place.address);
+        if (!best && place.confirmed >= kConfirmed && place.seat && headAside(*place.seat, gameCamera)) {
+            best = place.seat;
+        }
+    }
+    if (reading_ != best.has_value()) {
+        reading_ = best.has_value();
+        log::write(reading_ ? "stereo: the seat is read from the game's memory"
+                            : "stereo: the seat is asked from the game's renderer");
+    }
+    return best;
+}
+
+void SeatMemory::learn(const Pose &seat) {
+    keepRight(seat);
+    // While nothing moves, a place with the seat of the frame before looks right too.
+    const bool moved = known_ && !isSame(*known_, seat);
+    known_ = seat;
+    for (Place &place : places_) {
+        place.confirmed += moved ? 1 : 0;
+    }
+    if (places_.empty()) {
+        search(seat);
+    }
+}
+
+void SeatMemory::check(const Pose &drawn) {
+    known_ = drawn;
+    keepRight(drawn);
+}
+
+void SeatMemory::keepRight(const Pose &seat) {
+    constexpr std::uint64_t kAround = std::uint64_t{2} << 20U;  // bytes, half of what is searched in a frame
+    constexpr std::uint64_t kPage = 4096;
+    if (places_.empty()) {
+        return;
+    }
+    // When the game puts its list in another order, the seat is still close by.
+    const std::uint64_t address = places_.front().address;
+    searchedTo_ = address > kAround ? (address - kAround) / kPage * kPage : 0;
+    std::erase_if(places_, [&seat](const Place &place) { return !place.seat || !isSame(*place.seat, seat); });
+}
+
+void SeatMemory::leave() {
+    known_.reset();
+    reading_ = false;
+    searches_ = 0;
+}
+
+// A part of the memory in each frame, with the seat of that frame: all of it at once takes an eighth of a second.
+void SeatMemory::search(const Pose &seat) {
+    constexpr std::size_t kPartBytes = std::size_t{4} << 20U;
+    constexpr std::uint64_t kEnd = 0x7FFF'FFFF'0000;  // of a program's memory
+    constexpr int kMostSearches = 3;
+    if (searches_ >= kMostSearches) {
+        return;
+    }
+    std::size_t left = kPartBytes;
+    while (left > 0) {
+        MEMORY_BASIC_INFORMATION region{};
+        // NOLINTNEXTLINE(performance-no-int-to-ptr): the next address to look at
+        const auto *const next = reinterpret_cast<const void *>(searchedTo_);
+        if (searchedTo_ >= kEnd || VirtualQuery(next, &region, sizeof region) == 0) {
+            searchedTo_ = 0;
+            searches_++;
+            if (searches_ == kMostSearches) {
+                log::write("stereo: the seat was not found in the game's memory");
+            }
+            return;
+        }
+        const std::uint64_t end = reinterpret_cast<std::uint64_t>(region.BaseAddress) + region.RegionSize;
+        if (!holdsData(region)) {
+            searchedTo_ = end;
+            continue;
+        }
+        const std::size_t size = std::min<std::uint64_t>(end - searchedTo_, left);
+        searchPart(searchedTo_, size, seat);
+        searchedTo_ += size;
+        left -= size;
+    }
+}
+
+void SeatMemory::searchPart(std::uint64_t from, std::size_t size, const Pose &seat) {
+    part_.resize(size / sizeof(double));
+    const std::size_t count = readMemory(from, part_.data(), part_.size() * sizeof(double)) / sizeof(double);
+    for (std::size_t i = 0; i < count; i++) {
+        if (std::fabs(part_[i] - seat.place.x) < kSamePlace) {
+            const std::uint64_t address = from + i * sizeof(double);
+            const std::optional<Pose> found = seatAt(address);
+            if (found && isSame(*found, seat)) {
+                places_.push_back({.address = address, .seat = found});
+                searches_ = 0;
+            }
+        }
+    }
+}
+
+}  // namespace dtvr::stereo

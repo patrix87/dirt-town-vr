@@ -85,18 +85,19 @@ TEST(driver_is_the_figure_with_its_head_at_the_camera) {
     const Pose passenger{.place = seat.place + rotate(seat.turn, {0.5, 0.0, 0.0}), .turn = seat.turn};
     const Pose walker{.place = seat.place + Vector3{3.0, -1.0, 2.0}, .turn = {}};
     const Vector3 head = seat.place + rotate(seat.turn, kHead);
+    const Vector3 eye = head + Vector3{0.03, 0.01, -0.02};
     DriverFigure figure;
-    figure.started(head);
-    drawFigure(figure, head, walker);
+    figure.started(eye, head);
+    drawFigure(figure, eye, walker);
     CHECK(!figure.driver());
-    drawFigure(figure, head, passenger);
-    drawFigure(figure, head, seat);
-    drawFigure(figure, head, passenger);
+    drawFigure(figure, eye, passenger);
+    drawFigure(figure, eye, seat);
+    drawFigure(figure, eye, passenger);
     CHECK(figure.driver().has_value());
     const Pose found = figure.driver().value_or(Pose{});
     CHECK_NEAR(distance(found.place, seat.place), 0.0, kTolerance);
     CHECK_NEAR(angleBetween(found.turn, seat.turn), 0.0, kTolerance);
-    figure.started(head);
+    figure.started(eye, head);
     CHECK(!figure.driver());
 }
 
