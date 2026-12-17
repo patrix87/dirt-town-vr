@@ -157,7 +157,9 @@ Steps: [x] recordings, [x] a first version that worked the seat's place out from
 second one, with the game's camera and its settings for the head: the camera still moved by 11 cm to each side, [x] a
 third that asks the game's renderer for the seat before each frame: flawless in the headset, but it costs 0.3 to 1 ms of
 each frame on a fast PC, [x] the seat read from the game's memory, where it was right before the drawing in all of 2000
-frames, [ ] headset test of that, with several machines and on a busy map.
+frames, [ ] headset test of that, with several machines and on a busy map. Headset test still to do (the one of
+2026-12-17 was cut short, build `dist/headset-test`): Valley for a few minutes with the window no longer waiting for the
+monitor, the left stick's button in a cab, the steady tilt on foot, the monitor's picture with the headset off.
 
 ## Product Backlog
 
@@ -183,19 +185,23 @@ Bugs, to fix later:
 - **The extra drawing for the seat** goes on while the machine is parked, until it has moved.
 - **No picture of the world when tracking is lost** for a moment: the eyes' last place could be used.
 
-Performance: the Valley map ran at 72 frames per second on an RTX 4090 at 144 Hz, half speed, so a frame takes a little
-longer than 6.9 ms there, in a cab and outside (2026-12-17). Performance, in the order to look at it. Measured on an RTX
-4090: 0.7 to 2.5 ms of the processor for both eyes, of 6.9 ms at 144 Hz. Not measured: the graphics card, and the game's
-own work. Some runs fell to 93 to 135 frames per second.
+Performance. The game writes its own times in its log when it closes (`gpu cost`, `tick cost`), for both eyes together. On
+an RTX 4090 at 2468 x 2740 pixels for each eye, graphics "ultra", on 2026-12-17, typical and slow (5 of 100) frames:
 
-1. Play on the Valley map and read the times in the log (a line every ten seconds).
-2. The flaw with the extra drawing, above.
-3. Shadows once for both eyes instead of for each: perhaps the largest gain, and perhaps the cure for the wrong shadows.
-   Not known to be possible.
-4. Leave out the corners of the picture that the lenses never show (OpenXR's visibility mask).
-5. One copy of each eye's picture instead of two.
-6. A resolution setting in the launcher, for slower computers.
-7. Give the runtime the depth as well, so it can do better when a frame is late.
+| | Graphics card | of it the scene | shadows | One step of the game's world, 60 a second |
+| --- | --- | --- | --- | --- |
+| Test map | 5.4 to 6.3 ms, 8.1 | 4.0 to 4.7 ms | 0.4 to 0.5 ms | 2.7 to 5.7 ms, 8.2 |
+| Valley | 6.9 to 8.9 ms, 9.9 | 5.4 to 7.6 ms | 0.6 ms | 2.7 to 4.2 ms, 9.6 |
+
+A frame at 144 Hz has 6.9 ms, at 120 Hz 8.3, at 90 Hz 11.1. So in Valley both the graphics card and the frames with a
+step of the world are over it at 144 Hz, and SteamVR halves the rate. To do, in this order:
+
+1. Draw fewer pixels: leave out the corners that the lenses never show (OpenXR's visibility mask), and a resolution
+   setting in the launcher for slower computers. The scene is most of the graphics card's time.
+2. One copy of each eye's picture instead of two.
+3. Give the runtime the depth as well, so it can do better when a frame is late.
+
+Not worth it: shadows once for both eyes, at most 0.3 ms.
 
 Left to the game's developers:
 
