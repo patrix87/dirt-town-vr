@@ -71,14 +71,19 @@ each part is built:
     differs between machines, and keeps it.
   - *Looking around* with the mouse, the gamepad or the arrow keys turns the view in its place
     (`src/stereo/look_around.cpp`), as an option. It turns as far as the game turns its own camera against the seat, so
-    the game's sensitivity, inverted axes and limits count; but only while the player does it, as a bending loader turns
-    that camera by itself. The game can give the stick to a control instead: the mod sees that when the stick is up or
-    down and the camera does not tilt, which no machine does by itself. The mouse does not count while a button is held,
-    as it works a control then, nor while the game shows a cursor. Recentering looks ahead again.
+    the game's sensitivity, inverted axes and limits count; but only while the player does it
+    (`src/stereo/look_input.cpp`), as a bending loader turns that camera by itself. The game can give the right stick to
+    a control instead: the mod sees that when the stick is up or down and the camera does not tilt, which no machine
+    does by itself. The mouse does not count while a button is held, as it works a control then, nor while the game
+    shows a cursor. Recentering looks ahead again, and so does pushing in the left stick, the game's own button for it.
   - *Without a driver*, which a mod may leave out, the view is the game's camera, and the log says which it is.
   - *The seat's bounce:* the driver sits on the part that bounces, so the mod changes `seat_travel` to 0 as the game reads
     its machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values
     it is called with.
+- **Outside a cab** the view is the game's camera, but it tilts only while the player tilts it
+  (`src/stereo/steady_tilt.cpp`): the game also tilts it to keep it out of the ground. The view then stays up to 29
+  degrees apart from that camera, and closes up to it while the player next tilts it, or at once when the game takes
+  another camera.
 - **Level horizon:** an option; the camera loses its roll before the eyes are placed, and the view fixed to the seat its
   pitch too (`src/stereo/steady_camera.cpp`). A cab is told by the camera's near distance.
 - **Settings:** `DirtTownVR.ini` beside the mod, read when the game starts. The launcher writes it, and the mod when the
@@ -126,6 +131,8 @@ each part is built:
 | `src/stereo/driver_figure.h`, `src/stereo/driver_figure.cpp` | where the driver sits, from the figures the game draws (unit tested) |
 | `src/stereo/seat_memory.h`, `src/stereo/seat_memory.cpp` | the driver's seat from the game's memory, before the game draws |
 | `src/stereo/seat_view.h`, `src/stereo/seat_view.cpp` | the view from a fixed place above the driver's seat (unit tested) |
+| `src/stereo/look_input.h`, `src/stereo/look_input.cpp` | whether the player is looking around, or the game moves its camera by itself (unit tested) |
+| `src/stereo/steady_tilt.h`, `src/stereo/steady_tilt.cpp` | outside a cab, a camera that tilts only when the player tilts it (unit tested) |
 | `src/stereo/look_around.h`, `src/stereo/look_around.cpp` | looking around in a cab with the mouse, the gamepad or the arrow keys (unit tested) |
 | `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |
 | `src/gamedata/named_reader.h`, `src/gamedata/named_reader.cpp` | finding the function that reads a setting, by the settings' names (unit tested) |
@@ -159,7 +166,7 @@ each part is built:
 | `tests/windows/hook_test.cpp` | MinHook on a function with AVX instructions, as the game has |
 | `tests/stereo_test.cpp` | the unit tests of the stereo view's maths |
 | `tests/seat_test.cpp` | the unit tests of the view fixed to the driver's seat |
-| `tests/look_around_test.cpp` | the unit tests of looking around in a cab |
+| `tests/look_around_test.cpp` | the unit tests of looking around, in a cab and outside |
 | `tests/ui_test.cpp` | the unit tests of the panels' places and the cursor's picture |
 | `tests/fake_game/fake_game.cpp` | a stand-in for the game, with a renderer and an interface like the game's; ctest runs it flat and in VR |
 | `tests/fake_headset/fake_headset.h`, `tests/fake_headset/fake_headset.cpp` | an OpenXR runtime for tests: a headset nobody wears |

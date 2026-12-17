@@ -69,7 +69,7 @@ bool SDLCALL pollEvent(SDL_Event *event) {
     const bool got = state().sdl.SDL_PollEvent(event);
     if (got && event != nullptr && event->type == SDL_EVENT_MOUSE_MOTION) {
         if (stereo::StereoView *view = activeView(); view != nullptr && isLook(state().realSdl, event->motion)) {
-            view->lookAround().mouseMoved();
+            view->lookInput().mouseMoved();
         }
     }
     return got;
@@ -80,9 +80,9 @@ Sint16 SDLCALL getGamepadAxis(SDL_Gamepad *gamepad, SDL_GamepadAxis axis) {
     if (stereo::StereoView *view = activeView(); view != nullptr) {
         const double share = static_cast<double>(value) / SDL_JOYSTICK_AXIS_MAX;
         if (axis == SDL_GAMEPAD_AXIS_RIGHTX) {
-            view->lookAround().stickRight(share);
+            view->lookInput().stickRight(share);
         } else if (axis == SDL_GAMEPAD_AXIS_RIGHTY) {
-            view->lookAround().stickDown(share);
+            view->lookInput().stickDown(share);
         }
     }
     return value;
@@ -92,8 +92,12 @@ bool SDLCALL getGamepadButton(SDL_Gamepad *gamepad, SDL_GamepadButton button) {
     const bool down = state().sdl.SDL_GetGamepadButton(gamepad, button);
     const bool dpad = button == SDL_GAMEPAD_BUTTON_DPAD_UP || button == SDL_GAMEPAD_BUTTON_DPAD_DOWN ||
                       button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
-    if (stereo::StereoView *view = dpad ? activeView() : nullptr; view != nullptr) {
-        view->lookAround().button(down);
+    if (stereo::StereoView *view = activeView(); view != nullptr) {
+        if (dpad) {
+            view->lookInput().button(down);
+        } else if (button == SDL_GAMEPAD_BUTTON_LEFT_STICK) {
+            view->lookInput().leftStickIn(down);
+        }
     }
     return down;
 }

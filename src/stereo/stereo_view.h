@@ -15,11 +15,13 @@
 #include "stereo/eye_camera.h"
 #include "stereo/game_camera.h"
 #include "stereo/look_around.h"
+#include "stereo/look_input.h"
 #include "stereo/renderer_finder.h"
 #include "stereo/resize_finder.h"
 #include "stereo/seat_memory.h"
 #include "stereo/seat_view.h"
 #include "stereo/steady_camera.h"
+#include "stereo/steady_tilt.h"
 #include "ui/interface_mirror.h"
 #include "xr/headset.h"
 
@@ -58,8 +60,8 @@ class StereoView {
     void stop();
 
     // The player looks around: the mouse has moved, or the game has read the right stick, -1 to 1.
-    LookAround &lookAround() {
-        return look_;
+    LookInput &lookInput() {
+        return input_;
     }
 
     // The game asks for its next window image, with the command buffer that will show it.
@@ -111,7 +113,9 @@ class StereoView {
     CabView cabView_;
     SeatView seatView_;
     SeatMemory seatMemory_;
+    LookInput input_;
     LookAround look_;
+    SteadyTilt tilt_;
     DriverFigure driver_;
 
     // This frame.

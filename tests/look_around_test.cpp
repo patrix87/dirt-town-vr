@@ -1,10 +1,13 @@
-// look_around_test.cpp - looking around in a cab with the mouse and the stick.
+// look_around_test.cpp - looking around with the mouse and a gamepad, in a cab and outside.
 #include "test.h"
 #include "stereo/game_camera.h"
 #include "stereo/look_around.h"
+#include "stereo/look_input.h"
+#include "stereo/steady_tilt.h"
 
 using dtvr::stereo::GameCamera;
 using dtvr::stereo::LookAround;
+using dtvr::stereo::LookInput;
 
 namespace {
 
@@ -20,6 +23,7 @@ constexpr int kRest = 30;  // frames, until the game's camera is at rest for cer
 // The game in a cab.
 struct Cab {
     LookAround look;
+    LookInput input;
     double yaw = 0.0;
     double pitch = -0.157;  // the game's camera looks down a little at rest
     int count = 0;
@@ -32,7 +36,7 @@ struct Cab {
             game.yaw = static_cast<float>(yaw);
             game.pitch = static_cast<float>(pitch);
             count++;
-            look.update(game, GameCamera{}, 1.0 + count * kFrameTime);
+            look.update(game, GameCamera{}, input, 1.0 + count * kFrameTime);
         }
     }
 
@@ -52,7 +56,7 @@ TEST(view_turns_as_far_as_the_game_with_the_mouse) {
     cab.frames(1, 0.0, 0.0);
     CHECK_NEAR(cab.shownPitch(), 0.0, kTolerance);
     for (int i = 0; i < kFrames; i++) {
-        cab.look.mouseMoved();
+        cab.input.mouseMoved();
         cab.frames(1, kStep, kStep * 0.5);
     }
     CHECK_NEAR(cab.shownYaw(), kFrames * kStep, kTolerance);
@@ -64,10 +68,10 @@ TEST(view_turns_as_far_as_the_game_with_the_mouse) {
 TEST(view_turns_as_far_as_the_game_with_the_stick) {
     Cab cab;
     cab.frames(1, 0.0, 0.0);
-    cab.look.stickRight(1.0);
-    cab.look.stickRight(0.0);  // a second gamepad that nobody touches
+    cab.input.stickRight(1.0);
+    cab.input.stickRight(0.0);  // a second gamepad that nobody touches
     cab.frames(kFrames, kStep, 0.0);
-    cab.look.stickRight(0.0);
+    cab.input.stickRight(0.0);
     cab.frames(kAfter, kStep, 0.0);
     cab.frames(kRest, 0.0, 0.0);
     CHECK_NEAR(cab.shownYaw(), (kFrames + kAfter) * kStep, kTolerance);
@@ -76,8 +80,8 @@ TEST(view_turns_as_far_as_the_game_with_the_stick) {
 TEST(view_turns_with_the_d_pad) {
     Cab cab;
     cab.frames(1, 0.0, 0.0);
-    cab.look.button(false);
-    cab.look.button(true);  // the game reads each direction
+    cab.input.button(false);
+    cab.input.button(true);  // the game reads each direction
     cab.frames(kFrames, kStep, 0.0);
     CHECK_NEAR(cab.shownYaw(), kFrames * kStep, kTolerance);
 }
@@ -93,15 +97,57 @@ TEST(stick_on_the_bucket_does_not_turn_the_view) {
     constexpr double kAtMost = 0.08;  // radians, 5 degrees, until it is clear what the stick does
     Cab cab;
     cab.frames(kRest, 0.0, 0.0);
-    cab.look.stickDown(1.0);
+    cab.input.stickDown(1.0);
     cab.frames(kLong, kBend, 0.0);
     const double turned = cab.shownYaw();
     CHECK_NEAR(turned, kAtMost, kAtMost);
-    cab.look.stickDown(0.0);
-    cab.look.stickRight(1.0);
+    cab.input.stickDown(0.0);
+    cab.input.stickRight(1.0);
     cab.frames(kFrames, kBend, 0.0);  // still the bucket
     CHECK_NEAR(cab.shownYaw(), turned, kAtMost);
-    cab.look.stickDown(1.0);
+    cab.input.stickDown(1.0);
     cab.frames(kFrames, kStep, -kStep * 0.5);  // the camera tilts: the stick looks around again
     CHECK_NEAR(cab.shownPitch(), -kFrames * kStep * 0.5, kStep);
+}
+
+TEST(left_stick_looks_ahead_once_for_each_push) {
+    LookInput input;
+    input.leftStickIn(true);
+    input.leftStickIn(false);  // a second gamepad
+    CHECK(input.looksAhead());
+    input.leftStickIn(true);
+    CHECK(!input.looksAhead());  // still in
+    input.leftStickIn(false);
+    CHECK(!input.looksAhead());
+    input.leftStickIn(true);
+    CHECK(input.looksAhead());
+}
+
+TEST(ground_does_not_tilt_the_view_outside_a_cab) {
+    constexpr float kRestPitch = -0.2f;
+    constexpr float kGroundTilt = 0.005f;  // radians in a frame
+    GameCamera game;
+    game.pitch = kRestPitch;
+    LookInput input;
+    dtvr::stereo::SteadyTilt tilt;
+    int count = 0;
+    const auto frame = [&](float tilted) {
+        game.pitch += tilted;
+        count++;
+        return static_cast<double>(tilt.update(game, input, count * kFrameTime).pitch);
+    };
+    frame(0.0f);
+    for (int i = 0; i < kFrames; i++) {
+        CHECK_NEAR(frame(kGroundTilt), kRestPitch, kTolerance);
+    }
+    // The player tilts the view: it follows, and closes up to the game's camera.
+    for (int i = 0; i < kLong; i++) {
+        input.mouseMoved();
+        frame(i % 2 == 0 ? kGroundTilt : -kGroundTilt);
+    }
+    CHECK_NEAR(frame(0.0f), game.pitch, 0.01);
+    // Another camera, such as a machine's: its tilt counts at once.
+    constexpr double kElsewhere = 10.0;  // metres
+    game.position[0] += kElsewhere;
+    CHECK_NEAR(frame(kGroundTilt), game.pitch, kTolerance);
 }

@@ -61,7 +61,9 @@ const xr::EyeViews *StereoView::beginFrame() {
 }
 
 void StereoView::handleKeys(const xr::EyeViews &views) {
-    if (recenterKey_.pressed() || !origin_) {
+    // On foot and outside a machine the left stick's button does something else.
+    const bool looksAhead = input_.looksAhead() && viewIsFixed_;
+    if (recenterKey_.pressed() || looksAhead || !origin_) {
         origin_ = originAt(views[0], views[1]);
         look_.center();
         log::write("stereo: recentered");
@@ -194,19 +196,24 @@ GameCamera StereoView::steadyCamera(RenderFunction original, const RenderCall &c
     if (seatView_.isFixed() != viewIsFixed_) {
         viewIsFixed_ = seatView_.isFixed();
         look_.leave();
+        input_.restart();
         log::write(viewIsFixed_ ? "stereo: the view is fixed to the driver's seat"
                                 : "stereo: the view follows the game's camera");
     }
-    const GameCamera level = settings_.levelHorizon ? withLevelHorizon(camera, viewIsFixed_) : camera;
+    const bool *keys = sdl_.SDL_GetKeyboardState(nullptr);
+    input_.button(keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_DOWN] || keys[SDL_SCANCODE_LEFT] ||
+                  keys[SDL_SCANCODE_RIGHT]);
+    if (inCab) {
+        tilt_.leave();
+    }
+    const GameCamera steady = inCab ? camera : tilt_.update(camera, input_, now);
+    const GameCamera level = settings_.levelHorizon ? withLevelHorizon(steady, viewIsFixed_) : steady;
     if (!viewIsFixed_ || !settings_.mouseLook) {
         return level;
     }
-    const bool *keys = sdl_.SDL_GetKeyboardState(nullptr);
-    look_.button(keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_DOWN] || keys[SDL_SCANCODE_LEFT] ||
-                 keys[SDL_SCANCODE_RIGHT]);
-    const bool stickLooked = look_.stickLooks();
-    look_.update(*call.camera, camera, now);
-    if (look_.stickLooks() != stickLooked) {
+    const bool stickLooked = input_.stickLooks();
+    look_.update(*call.camera, camera, input_, now);
+    if (input_.stickLooks() != stickLooked) {
         log::write(stickLooked ? "stereo: the right stick works the machine" : "stereo: the right stick looks around");
     }
     return look_.turned(level);

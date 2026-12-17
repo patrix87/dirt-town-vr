@@ -146,7 +146,8 @@ Decided:
   getting in. When the driver cannot be found, the view is the game's camera.
 - Level horizon is the same place with the cab's heading only.
 - The mouse and the right stick turn the view in a cab around the eyes, as far as they turn the game's camera, as an
-  option, on by default. F5 looks ahead again.
+  option, on by default. F5 looks ahead again, and so does pushing in the left stick, as in the game.
+- Outside a cab, the view tilts only when the player tilts it, not when the game avoids the ground.
 
 Recorded on 2026-12-16 (branch `spike-seat`, not to be merged), in seven machines: the seat's place moved 0.0 mm while
 parked, also while the mouse moved; the game's camera breathed by 1 mm and moved by up to 24 cm with the mouse; a
@@ -186,8 +187,10 @@ Bugs, to fix later:
   after leaving a cab. The log then also says that the seat is asked from the renderer, though the cab was left.
 - **No picture of the world when tracking is lost** for a moment: the eyes' last place could be used.
 
-Performance, in the order to look at it. Measured on an RTX 4090: 0.7 to 2.5 ms of the processor for both eyes, of 6.9 ms
-at 144 Hz. Not measured: the graphics card, and the game's own work. Some runs fell to 93 to 135 frames per second.
+Performance: the Valley map ran at 72 frames per second on an RTX 4090 at 144 Hz, half speed, so a frame takes a little
+longer than 6.9 ms there, in a cab and outside (2026-12-17). Performance, in the order to look at it. Measured on an RTX
+4090: 0.7 to 2.5 ms of the processor for both eyes, of 6.9 ms at 144 Hz. Not measured: the graphics card, and the game's
+own work. Some runs fell to 93 to 135 frames per second.
 
 1. Log the times of the graphics card, the processor and the game every few seconds, then play on the Valley map.
 2. The two flaws with waiting and the extra drawing, above.
