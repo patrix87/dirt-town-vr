@@ -2,15 +2,23 @@
 // The game's camera also moves by itself: a bending loader turns it, the ground tilts it. The view only follows what
 // the player does.
 #pragma once
+#include <cmath>
 #include <optional>
 
 namespace dtvr::stereo {
 
 class LookInput {
   public:
-    // The mouse has moved to look around.
-    void mouseMoved() {
-        mouse_ = true;
+    // Whether the player turns the view to the side, and tilts it up or down.
+    struct Looking {
+        bool turns = false;
+        bool tilts = false;
+    };
+
+    // The mouse has moved to look around, by SDL's counts.
+    void mouseMoved(double right, double down) {
+        mouseRight_ += std::fabs(right);
+        mouseDown_ += std::fabs(down);
     }
 
     // The right stick, as the game reads it: -1 to 1, right and down are positive. Of several gamepads, the one that is
@@ -24,8 +32,12 @@ class LookInput {
     }
 
     // Whether one of the buttons the game looks around with is down: the d-pad, as in an excavator, or an arrow key.
-    void button(bool down) {
-        buttons_.read(down ? 1.0 : 0.0);
+    void sideButton(bool down) {
+        sideButtons_.read(down ? 1.0 : 0.0);
+    }
+
+    void upDownButton(bool down) {
+        upDownButtons_.read(down ? 1.0 : 0.0);
     }
 
     // Whether the left stick is pushed in: the game's button to look ahead again.
@@ -33,9 +45,8 @@ class LookInput {
         leftStick_.read(down ? 1.0 : 0.0);
     }
 
-    // For each frame. tilted: how far the game's camera has tilted since the last one, radians. now: seconds. Whether
-    // the player looks around.
-    bool update(double tilted, double now);
+    // For each frame. tilted: how far the game's camera has tilted since the last one, radians. now: seconds.
+    Looking update(double tilted, double now);
 
     // Whether the left stick was pushed in, once for each time. To be asked every frame.
     bool looksAhead();
@@ -69,12 +80,15 @@ class LookInput {
 
     Reading stickRight_;
     Reading stickDown_;
-    Reading buttons_;
+    Reading sideButtons_;
+    Reading upDownButtons_;
     Reading leftStick_;
-    std::optional<double> lookedAt_;  // when the player last did, seconds
+    std::optional<double> turnedAt_;  // when the player last did, seconds
+    std::optional<double> tiltedAt_;
     std::optional<double> pushedAt_;  // since when the stick is up or down and watched
     double tiltedSince_ = 0.0;        // the camera, radians
-    bool mouse_ = false;              // moved since the last frame
+    double mouseRight_ = 0.0;         // counts since the last frame, whichever way
+    double mouseDown_ = 0.0;
     bool stickLooks_ = true;
     bool leftStickWasIn_ = false;
 };

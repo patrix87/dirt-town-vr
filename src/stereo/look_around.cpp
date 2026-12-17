@@ -16,8 +16,11 @@ void LookAround::update(const GameCamera &game, const GameCamera &seat, LookInpu
     const double tilted = headYaw_ ? headPitch - headPitch_ : 0.0;
     headYaw_ = headYaw;
     headPitch_ = headPitch;
-    if (input.update(tilted, now)) {
+    const LookInput::Looking looking = input.update(tilted, now);
+    if (looking.turns) {
         yaw_ = std::remainder(yaw_ + turned, kTurn);
+    }
+    if (looking.tilts) {
         pitch_ = std::clamp(pitch_ + tilted, -kHighest, kHighest);
     }
 }

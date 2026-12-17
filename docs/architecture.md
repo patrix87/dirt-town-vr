@@ -72,19 +72,23 @@ each part is built:
     differs between machines, and keeps it.
   - *Looking around* with the mouse, the gamepad or the arrow keys turns the view in its place
     (`src/stereo/look_around.cpp`), as an option. It turns as far as the game turns its own camera against the seat, so
-    the game's sensitivity, inverted axes and limits count; but only while the player does it
-    (`src/stereo/look_input.cpp`), as a bending loader turns that camera by itself. The game can give the right stick to
-    a control instead: the mod sees that when the stick is up or down and the camera does not tilt, which no machine
-    does by itself. The mouse does not count while a button is held, as it works a control then, nor while the game
-    shows a cursor. Recentering looks ahead again, and so does pushing in the left stick, the game's own button for it.
+    the game's sensitivity, inverted axes and limits count; but only while the player does it, and only in the direction
+    the player does it, sideways or up and down (`src/stereo/look_input.cpp`), as a bending loader turns that camera by
+    itself. The game can give the right stick to a control instead: the mod sees that when the stick is up or down for a
+    quarter of a second and the camera does not tilt. The mouse does not count while a button is held, as it works a
+    control then, nor while the game shows a cursor. Recentering looks ahead again, and so does pushing in the left
+    stick, the game's own button for it.
+  - *The bucket:* the game's option "Cab follows the bucket" would turn and tilt its camera just when the stick works
+    the bucket. So the mod changes `cab.follow_share` to 0 as the game reads it (`src/gamedata/bucket_follow.cpp`), and
+    the option does nothing.
   - *Without a driver*, which a mod may leave out, the view is the game's camera, and the log says which it is.
   - *The seat's bounce:* the driver sits on the part that bounces, so the mod changes `seat_travel` to 0 as the game reads
     its machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values
     it is called with.
-- **Outside a cab** the view is the game's camera, but it tilts only while the player tilts it
-  (`src/stereo/steady_tilt.cpp`): the game also tilts it to keep it out of the ground. The view then stays up to 29
-  degrees apart from that camera, and closes up to it while the player next tilts it, or at once when the game takes
-  another camera.
+- **Outside a cab** the view is the game's camera, but it tilts only while the player looks up or down
+  (`src/stereo/steady_tilt.cpp`): the game also tilts it to keep it out of the ground and of walls. The view then stays
+  up to 29 degrees apart from that camera, and closes up to it bit by bit while the player next tilts it, or at once
+  when the game takes another camera.
 - **Level horizon:** an option; the camera loses its roll before the eyes are placed, and the view fixed to the seat its
   pitch too (`src/stereo/steady_camera.cpp`). A cab is told by the camera's near distance.
 - **The window does not wait for the monitor** while the mod runs with a headset: SDL then shows its images as they come
@@ -142,6 +146,8 @@ each part is built:
 | `src/stereo/look_input.h`, `src/stereo/look_input.cpp` | whether the player is looking around, or the game moves its camera by itself (unit tested) |
 | `src/stereo/steady_tilt.h`, `src/stereo/steady_tilt.cpp` | outside a cab, a camera that tilts only when the player tilts it (unit tested) |
 | `src/stereo/look_around.h`, `src/stereo/look_around.cpp` | looking around in a cab with the mouse, the gamepad or the arrow keys (unit tested) |
+| `src/gamedata/reader_hook.h`, `src/gamedata/reader_hook.cpp` | a hook on the function the game reads some of its settings with |
+| `src/gamedata/bucket_follow.h`, `src/gamedata/bucket_follow.cpp` | a cab camera that does not follow the bucket |
 | `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |
 | `src/gamedata/named_reader.h`, `src/gamedata/named_reader.cpp` | finding the function that reads a setting, by the settings' names (unit tested) |
 | `src/common/geometry.h` | vectors, rotations and matrices |

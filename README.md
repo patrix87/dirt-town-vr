@@ -26,7 +26,8 @@ In the headset:
 - The game's menus and HUD hang in front of you as a large panel, with a large mouse cursor. F5 brings the panel back in
   front of you when you have turned away from it.
 - The picture has the resolution your VR software asks for; change it there, for example in SteamVR's video settings.
-- For a still view from outside, switch off "Chase follows the bucket" in the game's own settings.
+- The view in a cab does not follow the bucket, whatever the game's option says. For a still view from outside, switch
+  off "Chase follows the bucket" in the game's own settings.
 
 The launcher has the settings: the level horizon, whether the mouse and the gamepad turn the view in a cab, and
 whether the driver's seat bounces. To update, unzip the new version over the old one, which keeps them; to remove the

@@ -21,7 +21,6 @@ class SteadyTilt {
     struct Frame {
         Vector3 place;
         double pitch = 0.0;  // radians
-        double time = 0.0;   // seconds
     };
 
     std::optional<Frame> last_;  // of the game's camera

@@ -1,6 +1,5 @@
 // look_input.cpp - telling the player's looking around from what else the same stick does.
 #include "stereo/look_input.h"
-#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -13,7 +12,8 @@ void LookInput::Reading::read(double value) {
     fresh_ = true;
 }
 
-// No machine tilts the game's cab camera against the seat by itself. So when the stick is up or down and the camera
+// No machine tilts the game's cab camera against the seat by itself, with the bucket not followed
+// (src/gamedata/bucket_follow.h). So when the stick is up or down and the camera
 // does not tilt, the stick works a control. Judged by how far the camera has tilted over a while, as single frames
 // mislead: it starts late, stops at the game's limits, and trembles on rough ground.
 void LookInput::followStick(double down, double tilted, double now) {
@@ -41,19 +41,31 @@ void LookInput::followStick(double down, double tilted, double now) {
     tiltedSince_ = 0.0;
 }
 
-bool LookInput::update(double tilted, double now) {
+LookInput::Looking LookInput::update(double tilted, double now) {
     constexpr double kTouched = 0.1;   // of the stick's way
+    constexpr double kShare = 0.25;    // of the other direction: less is a hand that is not quite steady
     constexpr double kLasting = 0.15;  // seconds; the game's camera comes to rest a little after the player does
+    const auto meant = [](double value, double other, double least) {
+        return std::fabs(value) > least && std::fabs(value) >= std::fabs(other) * kShare;
+    };
     const double right = stickRight_.take();
     const double down = stickDown_.take();
-    const bool others = std::exchange(mouse_, false) || buttons_.take() != 0.0;
-    if (!others) {  // those tilt the camera too
+    const double mouseRight = std::exchange(mouseRight_, 0.0);
+    const double mouseDown = std::exchange(mouseDown_, 0.0);
+    bool turns = sideButtons_.take() != 0.0 || meant(mouseRight, mouseDown, 0.0);
+    bool tilts = upDownButtons_.take() != 0.0 || meant(mouseDown, mouseRight, 0.0);
+    if (!tilts) {  // those tilt the camera too
         followStick(down, tilted, now);
     }
-    if (others || (stickLooks_ && std::max(std::fabs(right), std::fabs(down)) > kTouched)) {
-        lookedAt_ = now;
-    }
-    return lookedAt_ && now - *lookedAt_ <= kLasting;
+    turns = turns || (stickLooks_ && meant(right, down, kTouched));
+    tilts = tilts || (stickLooks_ && meant(down, right, kTouched));
+    const auto lasts = [now](std::optional<double> &since, bool does) {
+        if (does) {
+            since = now;
+        }
+        return since && now - *since <= kLasting;
+    };
+    return {.turns = lasts(turnedAt_, turns), .tilts = lasts(tiltedAt_, tilts)};
 }
 
 bool LookInput::looksAhead() {
@@ -63,7 +75,8 @@ bool LookInput::looksAhead() {
 
 void LookInput::restart() {
     pushedAt_.reset();
-    lookedAt_.reset();
+    turnedAt_.reset();
+    tiltedAt_.reset();
     stickLooks_ = true;
 }
 

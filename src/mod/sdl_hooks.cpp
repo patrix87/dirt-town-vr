@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <MinHook.h>
 #include "common/settings.h"
+#include "gamedata/bucket_follow.h"
 #include "gamedata/driver_seat.h"
 #include "mod/game_gpu.h"
 #include "mod/log.h"
@@ -69,7 +70,7 @@ bool SDLCALL pollEvent(SDL_Event *event) {
     const bool got = state().sdl.SDL_PollEvent(event);
     if (got && event != nullptr && event->type == SDL_EVENT_MOUSE_MOTION) {
         if (stereo::StereoView *view = activeView(); view != nullptr && isLook(state().realSdl, event->motion)) {
-            view->lookInput().mouseMoved();
+            view->lookInput().mouseMoved(event->motion.xrel, event->motion.yrel);
         }
     }
     return got;
@@ -90,11 +91,11 @@ Sint16 SDLCALL getGamepadAxis(SDL_Gamepad *gamepad, SDL_GamepadAxis axis) {
 
 bool SDLCALL getGamepadButton(SDL_Gamepad *gamepad, SDL_GamepadButton button) {
     const bool down = state().sdl.SDL_GetGamepadButton(gamepad, button);
-    const bool dpad = button == SDL_GAMEPAD_BUTTON_DPAD_UP || button == SDL_GAMEPAD_BUTTON_DPAD_DOWN ||
-                      button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT;
     if (stereo::StereoView *view = activeView(); view != nullptr) {
-        if (dpad) {
-            view->lookInput().button(down);
+        if (button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
+            view->lookInput().sideButton(down);
+        } else if (button == SDL_GAMEPAD_BUTTON_DPAD_UP || button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
+            view->lookInput().upDownButton(down);
         } else if (button == SDL_GAMEPAD_BUTTON_LEFT_STICK) {
             view->lookInput().leftStickIn(down);
         }
@@ -278,6 +279,7 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     hooks.settings = loadSettings(modFolder() / kSettingsFile);
     log::info("settings: level horizon {}, the driver's seat bounces {}", hooks.settings.levelHorizon ? "on" : "off",
               hooks.settings.seatTravel ? "on" : "off");
+    gamedata::leaveBucketAlone();
     if (!hooks.settings.seatTravel) {
         gamedata::holdDriverSeat();
     }

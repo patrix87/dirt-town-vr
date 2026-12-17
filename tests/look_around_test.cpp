@@ -18,7 +18,8 @@ constexpr double kBend = 0.004;             // radians a bending loader turns it
 constexpr int kFrames = 50;
 constexpr int kAfter = 5;  // frames in which the game's camera comes to rest after the stick
 constexpr int kLong = 500;
-constexpr int kRest = 30;  // frames, until the game's camera is at rest for certain
+constexpr double kManyCounts = 10.0;  // of the mouse
+constexpr int kRest = 30;             // frames, until the game's camera is at rest for certain
 
 // The game in a cab.
 struct Cab {
@@ -56,7 +57,7 @@ TEST(view_turns_as_far_as_the_game_with_the_mouse) {
     cab.frames(1, 0.0, 0.0);
     CHECK_NEAR(cab.shownPitch(), 0.0, kTolerance);
     for (int i = 0; i < kFrames; i++) {
-        cab.input.mouseMoved();
+        cab.input.mouseMoved(2.0, 1.0);
         cab.frames(1, kStep, kStep * 0.5);
     }
     CHECK_NEAR(cab.shownYaw(), kFrames * kStep, kTolerance);
@@ -80,8 +81,8 @@ TEST(view_turns_as_far_as_the_game_with_the_stick) {
 TEST(view_turns_with_the_d_pad) {
     Cab cab;
     cab.frames(1, 0.0, 0.0);
-    cab.input.button(false);
-    cab.input.button(true);  // the game reads each direction
+    cab.input.sideButton(false);
+    cab.input.sideButton(true);  // the game reads each direction
     cab.frames(kFrames, kStep, 0.0);
     CHECK_NEAR(cab.shownYaw(), kFrames * kStep, kTolerance);
 }
@@ -141,6 +142,21 @@ TEST(stick_keeps_what_it_does_on_rough_ground) {
     }
 }
 
+TEST(looking_sideways_does_not_tilt_the_view) {
+    Cab cab;
+    cab.frames(1, 0.0, 0.0);
+    for (int i = 0; i < kFrames; i++) {
+        cab.input.mouseMoved(kManyCounts, 1.0);  // a hand is not quite steady
+        cab.frames(1, kStep, kStep);
+    }
+    CHECK_NEAR(cab.shownYaw(), kFrames * kStep, kTolerance);
+    CHECK_NEAR(cab.shownPitch(), 0.0, kTolerance);
+    cab.frames(kRest, 0.0, 0.0);
+    cab.input.stickRight(1.0);
+    cab.frames(kFrames, 0.0, kStep);
+    CHECK_NEAR(cab.shownPitch(), 0.0, kTolerance);
+}
+
 TEST(ground_does_not_tilt_the_view_outside_a_cab) {
     constexpr float kRestPitch = -0.2f;
     constexpr float kGroundTilt = 0.005f;  // radians in a frame
@@ -160,7 +176,7 @@ TEST(ground_does_not_tilt_the_view_outside_a_cab) {
     }
     // The player tilts the view: it follows, and closes up to the game's camera.
     for (int i = 0; i < kLong; i++) {
-        input.mouseMoved();
+        input.mouseMoved(0.0, 1.0);
         frame(i % 2 == 0 ? kGroundTilt : -kGroundTilt);
     }
     CHECK_NEAR(frame(0.0f), game.pitch, 0.01);

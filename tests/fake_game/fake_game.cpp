@@ -305,6 +305,21 @@ bool seatIsStill() {
     return travel == 0.0f && rate != 0.0f && damping != 0.0f;
 }
 
+// Like the game's function that reads its camera settings.
+__declspec(noinline) void readSetting(void * /*table*/, const char *name, float *value) {
+    *value += static_cast<float>(std::string_view(name).size());
+}
+
+// Whether the mod keeps the cab camera from following the bucket, and changes nothing else.
+bool bucketIsLeftAlone() {
+    std::array<float, 3> values{};
+    readSetting(nullptr, "cab.follow_share", &values[0]);
+    readSetting(nullptr, "cab.follow_smooth", &values[1]);
+    readSetting(nullptr, "cab.pitch_deg", &values[2]);
+    std::printf("fake_game: the view goes %g of the way to the bucket\n", values[0]);
+    return values[0] == 0.0f && values[1] != 0.0f && values[2] != 0.0f;
+}
+
 std::string logText(const char *logFile) {
     std::ifstream stream(logFile);
     return {std::istreambuf_iterator<char>(stream), {}};
@@ -328,7 +343,8 @@ int play(bool headset, const char *logFile) {
             return fail("frame");
         }
     }
-    const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill() && game.flatIsRight;
+    const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill() && bucketIsLeftAlone() &&
+                       game.flatIsRight;
     close(game);
     const std::string log = logText(logFile);
     std::printf("%s", log.c_str());

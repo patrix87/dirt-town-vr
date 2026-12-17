@@ -157,9 +157,9 @@ Steps: [x] recordings, [x] a first version that worked the seat's place out from
 second one, with the game's camera and its settings for the head: the camera still moved by 11 cm to each side, [x] a
 third that asks the game's renderer for the seat before each frame: flawless in the headset, but it costs 0.3 to 1 ms of
 each frame on a fast PC, [x] the seat read from the game's memory, where it was right before the drawing in all of 2000
-frames, [ ] headset test of that, with several machines and on a busy map. Headset test still to do (the one of
-2026-12-17 was cut short, build `dist/headset-test`): Valley for a few minutes with the window no longer waiting for the
-monitor, the left stick's button in a cab, the steady tilt on foot, the monitor's picture with the headset off.
+frames, [x] headset tests of that with several machines and in Valley: pretty good, [x] looking around with the gamepad,
+[x] a camera on foot that does not tilt by itself, [ ] headset test: on foot against walls while turning, and the bucket
+with the right stick.
 
 ## Product Backlog
 

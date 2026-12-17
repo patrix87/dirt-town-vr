@@ -232,8 +232,8 @@ GameCamera StereoView::steadyCamera(RenderFunction original, const RenderCall &c
                                 : "stereo: the view follows the game's camera");
     }
     const bool *keys = sdl_.SDL_GetKeyboardState(nullptr);
-    input_.button(keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_DOWN] || keys[SDL_SCANCODE_LEFT] ||
-                  keys[SDL_SCANCODE_RIGHT]);
+    input_.sideButton(keys[SDL_SCANCODE_LEFT] || keys[SDL_SCANCODE_RIGHT]);
+    input_.upDownButton(keys[SDL_SCANCODE_UP] || keys[SDL_SCANCODE_DOWN]);
     if (inCab) {
         tilt_.leave();
     }
