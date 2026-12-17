@@ -5,6 +5,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <utility>
 #include <windows.h>
 #include "mod/log.h"
 #include "stereo/driver_figure.h"
@@ -68,15 +69,16 @@ std::optional<Pose> SeatMemory::read(const Vector3 &gameCamera) {
             best = place.seat;
         }
     }
-    if (reading_ != best.has_value()) {
-        reading_ = best.has_value();
-        log::write(reading_ ? "stereo: the seat is read from the game's memory"
-                            : "stereo: the seat is asked from the game's renderer");
+    if (best && !std::exchange(reading_, true)) {
+        log::write("stereo: the seat is read from the game's memory");
     }
     return best;
 }
 
 void SeatMemory::learn(const Pose &seat) {
+    if (std::exchange(reading_, false)) {
+        log::write("stereo: the seat is asked from the game's renderer");
+    }
     keepRight(seat);
     // While nothing moves, a place with the seat of the frame before looks right too.
     const bool moved = known_ && !isSame(*known_, seat);

@@ -124,33 +124,85 @@ void SDLCALL destroyDevice(SDL_GPUDevice *device) {
     hooks.sdl.SDL_DestroyGPUDevice(device);
 }
 
+// How the window shows its images: with a headset, without waiting for the monitor. That would hold up the graphics
+// card, and the headset's pictures with it.
+SDL_GPUPresentMode presentMode(SDL_GPUDevice *device, SDL_Window *window, SDL_GPUPresentMode wanted) {
+    const HookState &hooks = state();
+    if (hooks.device == nullptr || device != hooks.device) {
+        return wanted;
+    }
+    for (const SDL_GPUPresentMode mode : {SDL_GPU_PRESENTMODE_MAILBOX, SDL_GPU_PRESENTMODE_IMMEDIATE}) {
+        if (hooks.realSdl.SDL_WindowSupportsGPUPresentMode(device, window, mode)) {
+            return mode;
+        }
+    }
+    return wanted;
+}
+
+bool SDLCALL setSwapchain(SDL_GPUDevice *device, SDL_Window *window, SDL_GPUSwapchainComposition composition,
+                          SDL_GPUPresentMode wanted) {
+    const SDL_GPUPresentMode mode = presentMode(device, window, wanted);
+    log::info("window: the game wants present mode {}, it gets {}", static_cast<int>(wanted), static_cast<int>(mode));
+    return state().sdl.SDL_SetGPUSwapchainParameters(device, window, composition, mode);
+}
+
+bool SDLCALL claimWindow(SDL_GPUDevice *device, SDL_Window *window) {
+    if (!state().sdl.SDL_ClaimWindowForGPUDevice(device, window)) {
+        return false;
+    }
+    // SDL starts a window in this mode; the game may choose another one later.
+    const SDL_GPUPresentMode mode = presentMode(device, window, SDL_GPU_PRESENTMODE_VSYNC);
+    if (mode != SDL_GPU_PRESENTMODE_VSYNC &&
+        !state().sdl.SDL_SetGPUSwapchainParameters(device, window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode)) {
+        log::info("window: it waits for the monitor: {}", state().realSdl.SDL_GetError());
+    }
+    return true;
+}
+
+// Gets the game its next window image: tells the view before, and how long it took.
+template <class Function>
+bool windowImage(Function get, SDL_GPUCommandBuffer *commands, SDL_Window *window, SDL_GPUTexture **texture,
+                 Uint32 *width, Uint32 *height) {
+    stereo::StereoView *view = activeView();
+    if (view == nullptr) {
+        return get(commands, window, texture, width, height);
+    }
+    view->windowRequested(commands);
+    const Uint64 before = state().realSdl.SDL_GetTicksNS();
+    const bool result = get(commands, window, texture, width, height);
+    view->windowWaited(static_cast<double>(state().realSdl.SDL_GetTicksNS() - before) / SDL_NS_PER_MS);
+    return result;
+}
+
 bool SDLCALL acquireSwapchain(SDL_GPUCommandBuffer *commands, SDL_Window *window, SDL_GPUTexture **texture,
                               Uint32 *width, Uint32 *height) {
-    if (stereo::StereoView *view = activeView(); view != nullptr) {
-        view->windowRequested(commands);
-    }
-    return state().sdl.SDL_AcquireGPUSwapchainTexture(commands, window, texture, width, height);
+    return windowImage(state().sdl.SDL_AcquireGPUSwapchainTexture, commands, window, texture, width, height);
 }
 
 bool SDLCALL waitAndAcquireSwapchain(SDL_GPUCommandBuffer *commands, SDL_Window *window, SDL_GPUTexture **texture,
                                      Uint32 *width, Uint32 *height) {
-    if (stereo::StereoView *view = activeView(); view != nullptr) {
-        view->windowRequested(commands);
-    }
-    return state().sdl.SDL_WaitAndAcquireGPUSwapchainTexture(commands, window, texture, width, height);
+    return windowImage(state().sdl.SDL_WaitAndAcquireGPUSwapchainTexture, commands, window, texture, width, height);
 }
 
 bool SDLCALL submit(SDL_GPUCommandBuffer *commands) {
+    stereo::StereoView *view = activeView();
+    if (view != nullptr) {
+        view->submitting();
+    }
     const bool result = state().sdl.SDL_SubmitGPUCommandBuffer(commands);
-    if (stereo::StereoView *view = activeView(); view != nullptr) {
+    if (view != nullptr) {
         view->submitted(commands);
     }
     return result;
 }
 
 SDL_GPUFence *SDLCALL submitWithFence(SDL_GPUCommandBuffer *commands) {
+    stereo::StereoView *view = activeView();
+    if (view != nullptr) {
+        view->submitting();
+    }
     SDL_GPUFence *fence = state().sdl.SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
-    if (stereo::StereoView *view = activeView(); view != nullptr) {
+    if (view != nullptr) {
         view->submitted(commands);
     }
     return fence;
@@ -239,6 +291,8 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     game.SDL_CreateGPUDevice = &createDevice;
     game.SDL_CreateGPUDeviceWithProperties = &createDeviceWithProperties;
     game.SDL_DestroyGPUDevice = &destroyDevice;
+    game.SDL_ClaimWindowForGPUDevice = &claimWindow;
+    game.SDL_SetGPUSwapchainParameters = &setSwapchain;
     game.SDL_AcquireGPUSwapchainTexture = &acquireSwapchain;
     game.SDL_WaitAndAcquireGPUSwapchainTexture = &waitAndAcquireSwapchain;
     game.SDL_SubmitGPUCommandBuffer = &submit;

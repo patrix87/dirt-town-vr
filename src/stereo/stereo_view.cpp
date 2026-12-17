@@ -2,6 +2,7 @@
 // and the interface to the headset once the game has sent its commands to the graphics card.
 #include "stereo/stereo_view.h"
 #include <algorithm>
+#include <string>
 #include "mod/game_gpu.h"
 #include "mod/log.h"
 #include "mod/module_paths.h"
@@ -51,8 +52,11 @@ void StereoView::windowRequested(SDL_GPUCommandBuffer *commands) {
 
 // The game may ask for its window image before or after it draws the scene: whichever comes first begins the frame.
 const xr::EyeViews *StereoView::beginFrame() {
-    if (!headset_.inFrame()) {
+    if (!asked_) {
+        asked_ = true;  // once, also when the headset wants no picture: it makes the game wait each time
+        const double before = nowMs();
         views_ = headset_.beginFrame();
+        times_.add(FrameTimes::Part::headset, nowMs() - before);
         if (views_ != nullptr) {
             handleKeys(*views_);
         }
@@ -86,6 +90,7 @@ void StereoView::submitted(SDL_GPUCommandBuffer *commands) {
 }
 
 void StereoView::endFrame() {
+    const double before = nowMs();
     const auto panels = origin_ ? interface_.panels(*origin_) : std::span<const xr::PanelImage>();
     if (sceneSubmitted_) {
         const xr::EyeImages images{textureResource(eyeTextures_[0]), textureResource(eyeTextures_[1])};
@@ -93,11 +98,28 @@ void StereoView::endFrame() {
     } else {
         headset_.endFrame(nullptr, panels);
     }
+    times_.add(FrameTimes::Part::headset, nowMs() - before);
+    countTime();
+    asked_ = false;
     views_ = nullptr;
     windowCommands_ = nullptr;
     sceneCommands_ = nullptr;
     windowSubmitted_ = false;
     sceneSubmitted_ = false;
+}
+
+double StereoView::nowMs() const {
+    constexpr double kMsPerNs = 1e-6;
+    return static_cast<double>(sdl_.SDL_GetTicksNS()) * kMsPerNs;
+}
+
+void StereoView::countTime() {
+    while (const std::optional<double> time = headset_.graphicsMs()) {
+        times_.addGraphics(*time);
+    }
+    if (const std::optional<std::string> line = times_.endFrame(nowMs(), headset_.periodMs())) {
+        log::write(*line);
+    }
 }
 
 void StereoView::passStarted(const SDL_GPUColorTargetInfo *targets, Uint32 count) {
@@ -170,12 +192,14 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
     const GameCamera camera = steadyCamera(original, call);
     RenderCall steady = call;
     steady.camera = &camera;
+    const double before = nowMs();
     // The left eye last: the game then shows it in its window.
     const bool right = drawEye(original, steady, (*views)[1], 1);
     if (viewIsFixed_ && driver_.driver()) {
         seatMemory_.check(*driver_.driver());
     }
     const bool left = drawEye(original, steady, (*views)[0], 0);
+    times_.add(FrameTimes::Part::drawing, nowMs() - before);
     followRenderers(call.renderer);
     if (right && left) {
         sceneCommands_ = static_cast<SDL_GPUCommandBuffer *>(call.commands);
@@ -227,6 +251,9 @@ std::optional<Pose> StereoView::seatNow(RenderFunction original, const RenderCal
     if (std::optional<Pose> seat = seatMemory_.read(gameCamera_); seat) {
         return seat;
     }
+    if (!isCabCamera(*call.camera) && !viewIsFixed_) {
+        return std::nullopt;  // the cab was left a moment ago
+    }
     constexpr float kDown = -1.5f;        // radians
     constexpr float kFovDegrees = 60.0f;  // the driver's legs and the seat are in it
     GameCamera down = *call.camera;
@@ -234,9 +261,11 @@ std::optional<Pose> StereoView::seatNow(RenderFunction original, const RenderCal
     down.roll = 0.0f;
     down.fovDegrees = kFovDegrees;
     driver_.started(gameCamera_, gameCamera_);
+    const double before = nowMs();
     asking_ = true;
     original(call.renderer, call.commands, call.world, &down, call.time, call.commands);
     asking_ = false;
+    times_.add(FrameTimes::Part::seat, nowMs() - before);
     if (driver_.driver()) {
         seatMemory_.learn(*driver_.driver());
     }

@@ -5,9 +5,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include "common/eye_view.h"
 #include "common/panel.h"
+#include "xr/graphics_timer.h"
 #include "xr/image_copier.h"
 #include "xr/openxr_d3d12.h"
 #include "xr/swapchain.h"
@@ -61,6 +63,23 @@ class Headset {
 
     static constexpr std::size_t kMostPanels = 2;
 
+    // Commands of the game are about to go to the graphics card: the frame's first ones start its time.
+    void workStarts() {
+        if (inFrame_) {
+            timer_.begin();
+        }
+    }
+
+    // How long the graphics card worked on a frame it has finished since the last call, milliseconds.
+    std::optional<double> graphicsMs() {
+        return timer_.take();
+    }
+
+    // How often the headset wants a frame, milliseconds; 0 before the first one.
+    double periodMs() const {
+        return periodMs_;
+    }
+
     void stop();
 
   private:
@@ -77,7 +96,6 @@ class Headset {
     bool locateEyes();
     bool copyPictures(const EyeImages *images, std::span<const PanelImage> panels);
     bool endWithLayers(bool eyes, std::span<const PanelImage> panels);
-    void countFrame(bool picture);
     void stopAfterError();
     // Whether the call succeeded; logs it when it did not.
     bool check(XrResult result, const char *call) const;
@@ -89,19 +107,16 @@ class Headset {
     SpaceHandle room_;  // OpenXR's LOCAL space: origin at the head's starting place, metres, y up
     ImageSize eyeSize_;
     ImageCopier copier_;
+    GraphicsTimer timer_;
     std::array<Swapchain, 2> eyes_;
     std::array<Swapchain, kMostPanels> panels_;
     bool running_ = false;
 
     bool inFrame_ = false;
     XrTime displayTime_ = 0;
+    double periodMs_ = 0.0;
     std::array<XrView, 2> located_{};  // as OpenXR gave them
     EyeViews views_{};
-
-    // For the frame rate in the log.
-    std::uint64_t countedSinceMs_ = 0;  // GetTickCount64
-    std::uint32_t frames_ = 0;
-    std::uint32_t pictures_ = 0;
 };
 
 }  // namespace dtvr::xr

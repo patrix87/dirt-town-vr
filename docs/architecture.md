@@ -86,6 +86,12 @@ each part is built:
   another camera.
 - **Level horizon:** an option; the camera loses its roll before the eyes are placed, and the view fixed to the seat its
   pitch too (`src/stereo/steady_camera.cpp`). A cab is told by the camera's near distance.
+- **The window does not wait for the monitor** while the mod runs with a headset: SDL then shows its images as they come
+  (`src/mod/sdl_hooks.cpp`). Otherwise the graphics card waits for the monitor on the same queue the headset's pictures
+  go through: in the fake game, on a monitor of 240 Hz, 4.2 ms of each frame instead of 0.2.
+- **Timing:** every ten seconds the log has a line on where the time of a frame goes (`src/common/frame_times.h`): the
+  graphics card, measured with two marks on the game's queue, before its first commands of a frame and after the mod's
+  last ones (`src/xr/graphics_timer.cpp`); the processor, with the game's renderer apart from the rest; and the waits.
 - **Settings:** `DirtTownVR.ini` beside the mod, read when the game starts. The launcher writes it, and the mod when the
   player changes a setting in the game (`src/common/settings.h`).
 - **Axes:** world and room have x right, y up and -z forward, in metres. The room turns, tilts and leans with the
@@ -114,6 +120,7 @@ each part is built:
 | `src/xr/headset.h`, `src/xr/headset.cpp` | the OpenXR session on the game's queue: connecting, following its state, ending |
 | `src/xr/headset_frame.cpp` | the headset's frames: waiting for each, where the eyes will be, showing the pictures and panels |
 | `src/xr/swapchain.h`, `src/xr/swapchain.cpp` | the images of one picture, an eye's or a panel's, that the OpenXR runtime shows |
+| `src/xr/graphics_timer.h`, `src/xr/graphics_timer.cpp` | how long the graphics card works on a frame |
 | `src/xr/image_copier.h`, `src/xr/image_copier.cpp` | copying images on the game's queue |
 | `src/ui/interface_mirror.h`, `src/ui/interface_mirror.cpp` | the game's interface as a picture of its own, and the panels for it and the cursor |
 | `src/ui/interface_hooks.h`, `src/ui/interface_hooks.cpp` | the SDL functions the game draws its interface with, repeated for that picture |
@@ -139,6 +146,7 @@ each part is built:
 | `src/common/geometry.h` | vectors, rotations and matrices |
 | `src/common/eye_view.h` | where an eye is and what it sees, and where the player last recentered |
 | `src/common/panel.h` | a flat picture that hangs in the room |
+| `src/common/frame_times.h` | where the time of a frame goes, summed up for the log (unit tested) |
 | `src/common/log_line.h` | the text of one log line (unit tested) |
 | `src/common/sdl_version.h` | SDL's packed version number as text (unit tested) |
 | `src/common/settings.h` | what the player can choose, and the file it is kept in (unit tested) |

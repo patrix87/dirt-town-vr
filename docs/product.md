@@ -180,11 +180,7 @@ Bugs, to fix later:
 - **Lights and shadows in the headset** (seen in sprint 5, causes not looked into): the light that a truck's warning
   light throws shows only partly in one eye, from a certain distance; shadows are wrong at some camera angles, when
   looking at distant trees.
-- **Half the frame rate while the headset is off:** the mod then waits for the headset's next frame twice in each frame
-  of the game, once at the window's image and once at the scene. Seen in the fake game, not measured in Dirt Town.
-
-- **The extra drawing for the seat runs longer than needed:** while parked, until the machine has moved, and for 0.3 s
-  after leaving a cab. The log then also says that the seat is asked from the renderer, though the cab was left.
+- **The extra drawing for the seat** goes on while the machine is parked, until it has moved.
 - **No picture of the world when tracking is lost** for a moment: the eyes' last place could be used.
 
 Performance: the Valley map ran at 72 frames per second on an RTX 4090 at 144 Hz, half speed, so a frame takes a little
@@ -192,8 +188,8 @@ longer than 6.9 ms there, in a cab and outside (2026-12-17). Performance, in the
 4090: 0.7 to 2.5 ms of the processor for both eyes, of 6.9 ms at 144 Hz. Not measured: the graphics card, and the game's
 own work. Some runs fell to 93 to 135 frames per second.
 
-1. Log the times of the graphics card, the processor and the game every few seconds, then play on the Valley map.
-2. The two flaws with waiting and the extra drawing, above.
+1. Play on the Valley map and read the times in the log (a line every ten seconds).
+2. The flaw with the extra drawing, above.
 3. Shadows once for both eyes instead of for each: perhaps the largest gain, and perhaps the cure for the wrong shadows.
    Not known to be possible.
 4. Leave out the corners of the picture that the lenses never show (OpenXR's visibility mask).

@@ -8,8 +8,6 @@
 namespace dtvr::xr {
 namespace {
 
-constexpr std::uint64_t kCountEveryMs = 10000;
-
 EyeView eyeView(const XrView &view) {
     const XrVector3f &position = view.pose.position;
     const XrQuaternionf &turn = view.pose.orientation;
@@ -60,6 +58,8 @@ bool Headset::waitFrame() {
     }
     inFrame_ = true;
     displayTime_ = timing.predictedDisplayTime;
+    constexpr double kMsPerNs = 1e-6;
+    periodMs_ = static_cast<double>(timing.predictedDisplayPeriod) * kMsPerNs;
     if (timing.shouldRender == XR_FALSE) {
         endFrame(nullptr, {});  // the headset is not worn or shows something else
     }
@@ -93,13 +93,12 @@ void Headset::endFrame(const EyeImages *images, std::span<const PanelImage> pane
     inFrame_ = false;
     panels = panels.first(std::min(panels.size(), kMostPanels));
     const bool copied = copyPictures(images, panels);
+    timer_.end();
     // The frame is ended in any case: the runtime waits for it.
     const bool ended = copied ? endWithLayers(images != nullptr, panels) : endWithLayers(false, {});
     if (!copied || !ended) {
         stopAfterError();
-        return;
     }
-    countFrame(images != nullptr);
 }
 
 bool Headset::endWithLayers(bool eyes, std::span<const PanelImage> panels) {
@@ -169,23 +168,6 @@ bool Headset::copyPictures(const EyeImages *images, std::span<const PanelImage> 
         released = check(swapchain->release(), "releasing an image of the headset") && released;
     }
     return SUCCEEDED(copied) && released;
-}
-
-void Headset::countFrame(bool picture) {
-    const std::uint64_t now = GetTickCount64();
-    frames_++;
-    pictures_ += picture ? 1U : 0U;
-    if (now - countedSinceMs_ < kCountEveryMs) {
-        return;
-    }
-    if (countedSinceMs_ != 0) {
-        constexpr double kMsPerSecond = 1000.0;
-        log::info("headset: {:.0f} frames per second, {} of {} with the game's picture",
-                  frames_ * kMsPerSecond / static_cast<double>(now - countedSinceMs_), pictures_, frames_);
-    }
-    countedSinceMs_ = now;
-    frames_ = 0;
-    pictures_ = 0;
 }
 
 void Headset::stopAfterError() {

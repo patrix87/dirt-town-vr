@@ -29,6 +29,7 @@ endfunction()
 # Pure code shared by the mod and the tests (src/common): headers only, no platform calls.
 add_library(dtvr_common INTERFACE
     "${SRC}/common/eye_view.h"
+    "${SRC}/common/frame_times.h"
     "${SRC}/common/geometry.h"
     "${SRC}/common/log_line.h"
     "${SRC}/common/panel.h"
@@ -201,6 +202,8 @@ if(WIN32)
         "${SRC}/xr/headset.h"
         "${SRC}/xr/headset.cpp"
         "${SRC}/xr/headset_frame.cpp"
+        "${SRC}/xr/graphics_timer.h"
+        "${SRC}/xr/graphics_timer.cpp"
         "${SRC}/xr/image_copier.h"
         "${SRC}/xr/image_copier.cpp"
         "${SRC}/xr/swapchain.h"

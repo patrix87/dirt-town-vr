@@ -8,6 +8,7 @@
 #include <optional>
 #include <span>
 #include <d3d12.h>
+#include "common/frame_times.h"
 #include "common/settings.h"
 #include "mod/hotkey.h"
 #include "mod/sdl_table.h"
@@ -67,6 +68,16 @@ class StereoView {
     // The game asks for its next window image, with the command buffer that will show it.
     void windowRequested(SDL_GPUCommandBuffer *commands);
 
+    // How long the game waited for that image, milliseconds.
+    void windowWaited(double time) {
+        times_.add(FrameTimes::Part::window, time);
+    }
+
+    // The game is about to submit commands.
+    void submitting() {
+        headset_.workStarts();
+    }
+
     // The game has submitted a command buffer.
     void submitted(SDL_GPUCommandBuffer *commands);
 
@@ -98,6 +109,8 @@ class StereoView {
     bool prepareEyeTextures(const SDL_GPUTextureCreateInfo &like);
     void releaseEyeTextures();
     void followRenderers(void *renderer);
+    double nowMs() const;
+    void countTime();
 
     SDL_GPUDevice *device_ = nullptr;
     SdlTable sdl_;
@@ -118,8 +131,11 @@ class StereoView {
     SteadyTilt tilt_;
     DriverFigure driver_;
 
+    FrameTimes times_;
+
     // This frame.
     const xr::EyeViews *views_ = nullptr;
+    bool asked_ = false;  // the headset, for its views
     SDL_GPUCommandBuffer *windowCommands_ = nullptr;
     SDL_GPUCommandBuffer *sceneCommands_ = nullptr;  // both eyes are drawn with it
 
