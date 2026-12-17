@@ -141,8 +141,8 @@ Decided:
 - The cab is where the driver's seat is, found through the driver the game draws (the product owner's idea). How, and why
   it does not depend on the machine, is in `docs/architecture.md`.
 - The view does not follow the bucket, in a loader or an excavator, with the game's options on or off.
-- The eyes' place is taken on getting in and when recentering. When the driver cannot be found, the view is the game's
-  camera.
+- The eyes' place is taken on getting in. Recentering keeps it, as the mouse may have turned the driver's head by then.
+  When the driver cannot be found, the view is the game's camera.
 - Level horizon is the same place with the cab's heading only.
 - The mouse turns the view in a cab around the eyes, as an option, on by default. F5 looks ahead again.
 

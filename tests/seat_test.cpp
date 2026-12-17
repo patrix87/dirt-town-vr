@@ -19,6 +19,7 @@ using dtvr::stereo::SeatView;
 namespace {
 
 constexpr double kTolerance = 1e-4;
+constexpr int kFramesOfLoading = 100;
 constexpr int kSettled = 20;  // frames; the head settles after getting in
 constexpr GameCamera kCabCamera{.position = {},
                                 .yaw = 0.0f,
@@ -139,9 +140,6 @@ TEST(seat_view_keeps_still_while_the_head_moves) {
     }
     cab.draw(seat, kHeadAside, rest);
     CHECK_NEAR(distance(placeOf(cab.draw(seat, kHeadAside, rest)), eyes), 0.0, kTolerance);
-    cab.view.takeEyePlace();
-    const Vector3 aside = seat.place + rotate(seat.turn, kHeadAside);
-    CHECK_NEAR(distance(placeOf(cab.draw(seat, kHeadAside, rest)), aside), 0.0, kTolerance);
 }
 
 TEST(seat_view_waits_for_the_head_to_settle) {
@@ -155,6 +153,14 @@ TEST(seat_view_waits_for_the_head_to_settle) {
     }
     const GameCamera shown = cab.draw(seat, kHeadAside, {});
     CHECK_NEAR(distance(placeOf(shown), seat.place + kHead), 0.0, kTolerance);
+}
+
+TEST(seat_view_has_its_place_after_a_long_frame) {
+    const Pose seat{.place = kParked, .turn = {}};
+    Cab cab;
+    cab.draw(seat, kHead, {});
+    cab.frame += kFramesOfLoading;
+    CHECK_NEAR(distance(placeOf(cab.draw(seat, kHead, {})), seat.place + kHead), 0.0, kTolerance);
 }
 
 TEST(seat_view_goes_with_the_machine) {

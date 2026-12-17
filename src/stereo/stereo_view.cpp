@@ -69,7 +69,6 @@ const xr::EyeViews *StereoView::beginFrame() {
 void StereoView::handleKeys(const xr::EyeViews &views) {
     if (recenterKey_.pressed() || !origin_) {
         origin_ = originAt(views[0], views[1]);
-        seatView_.takeEyePlace();
         mouseLook_.center();
         log::write("stereo: recentered");
     }

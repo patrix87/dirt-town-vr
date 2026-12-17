@@ -57,11 +57,12 @@ each part is built:
     matrix for the whole of it, then its joints; the head only moves joints, so the matrix is the place on the seat. The
     driver is the figure whose head is at the game's camera. No name, shape or address of a machine is used, so new and
     modded machines work too.
-  - *The view* (`src/stereo/seat_view.cpp`) keeps the place the driver's eyes have just after getting in, or at the last
-    recenter, and looks where the seat does. The game gives the figure after the view of the same frame, so the seat is
-    worked out: it goes on as in the frames before, and the game's camera only tells how far the machine got along its
-    way. So the head, which the game moves in steps of up to 25 mm, does not move the view. Replayed with recordings of
-    seven machines, that was right to 0.03 mm in 95 of 100 frames while parked, and to 0.7 mm while driving.
+  - *The view* (`src/stereo/seat_view.cpp`) keeps the place the driver's eyes have just after getting in, when the head
+    looks straight ahead, and looks where the seat does. The game gives the figure after the view of the same frame, so
+    the seat is worked out: it goes on as in the frames before, and the game's camera only tells how far the machine got
+    along its way. So the head, which the game moves in steps of up to 25 mm, does not move the view. Replayed with
+    recordings of seven machines, that was right to 0.03 mm in 95 of 100 frames while parked, and to 0.7 mm while
+    driving.
   - *The mouse* turns the view around the eyes (`src/stereo/mouse_look.cpp`), as an option. The mod takes the mouse's
     movement from SDL's events, and learns from the game's camera how far the game turns for it. So the speed is the
     player's, and a bending loader or a control worked with the mouse does not turn the view. Recentering looks ahead

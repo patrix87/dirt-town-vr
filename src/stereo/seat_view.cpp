@@ -41,14 +41,15 @@ GameCamera SeatView::camera(const GameCamera &game, bool inCab, double now) {
     if (!fixed_) {
         return game;
     }
+    // Only then is the driver's head sure to look straight ahead: later the mouse may have turned it aside.
     // In the first frames after getting in, the game's camera is up to 7 cm from where it then stays (recorded
     // 2026-12-16; it was right after 3 frames at 144 per second).
     constexpr double kSettling = 0.1;  // seconds
-    if (!eyes_ || now - boardedAt_ < kSettling) {
+    if (now - boardedAt_ < kSettling) {
         eyes_ = last_->head;
     }
     const Pose seat = before_ ? seatAfter(*before_, *last_, camera_.place, now) : last_->seat;
-    const Vector3 place = seat.place + rotate(seat.turn, *eyes_);
+    const Vector3 place = seat.place + rotate(seat.turn, eyes_);
     GameCamera fixed = game;
     fixed.position = {place.x, place.y, place.z, game.position[3]};
     turnTo(fixed, seat.turn);
@@ -77,6 +78,7 @@ void SeatView::drawn(const std::optional<Pose> &driver) {
     }
     if (!last_) {
         boardedAt_ = now_;
+        eyes_ = frame->head;  // in case the next frame is long after this one
     }
     before_ = last_;
     last_ = frame;
@@ -113,7 +115,6 @@ Pose SeatView::seatAfter(const Frame &before, const Frame &last, const Vector3 &
 void SeatView::leave() {
     last_.reset();
     before_.reset();
-    eyes_.reset();
 }
 
 }  // namespace dtvr::stereo

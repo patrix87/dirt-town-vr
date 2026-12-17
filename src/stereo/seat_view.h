@@ -23,11 +23,6 @@ class SeatView {
     // Once the game has drawn the frame: the driver in it, when there was one.
     void drawn(const std::optional<Pose> &driver);
 
-    // Takes the eyes' place anew, from the next frame on.
-    void takeEyePlace() {
-        eyes_.reset();
-    }
-
   private:
     struct Frame {
         Pose camera;   // the game's, in the world
@@ -43,8 +38,8 @@ class SeatView {
     double now_ = 0.0;
     std::optional<Frame> last_;
     std::optional<Frame> before_;
-    double boardedAt_ = 0.0;       // when the driver was first seen in this cab
-    std::optional<Vector3> eyes_;  // the place the view keeps, in the seat's axes
+    double boardedAt_ = 0.0;  // when the driver was first seen in this cab
+    Vector3 eyes_;            // the place the view keeps, in the seat's axes
     bool inCab_ = false;
     bool cabCamera_ = false;  // the game's camera says so itself, in this frame
     bool fixed_ = false;
