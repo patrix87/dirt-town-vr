@@ -220,6 +220,6 @@ Done:
 - **The headset's resolution and the cab's camera** (sprint 5): each eye has the resolution SteamVR asks for, outlines
   keep their width, the view leans with the cab and the driver's seat stays still. Tested with a Valve Index.
 
-Later: the monitor's picture (it can be stretched while the headset is off), mirrors up close (their angle is right,
+Later: the monitor's picture (the left eye, stretched, while the headset is worn), mirrors up close (their angle is right,
 their field of view is not), VR controllers, Linux, foveated rendering, the flat mode switch shown in the headset,
 hiding the driver in the cab view, right stick on the machine by default, the SimHub and force feedback mod.

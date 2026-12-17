@@ -58,6 +58,7 @@ const xr::EyeViews *StereoView::beginFrame() {
         views_ = headset_.beginFrame();
         times_.add(FrameTimes::Part::headset, nowMs() - before);
         if (views_ != nullptr) {
+            wornMs_ = nowMs();
             handleKeys(*views_);
         }
     }
@@ -106,6 +107,12 @@ void StereoView::endFrame() {
     sceneCommands_ = nullptr;
     windowSubmitted_ = false;
     sceneSubmitted_ = false;
+}
+
+// Whether the headset shows the game. It can miss a picture for a moment, and a change of the scene's size takes time.
+bool StereoView::worn() const {
+    constexpr double kLastingMs = 1000.0;
+    return headset_.running() && wornMs_ && nowMs() - *wornMs_ < kLastingMs;
 }
 
 double StereoView::nowMs() const {
@@ -168,7 +175,7 @@ std::span<const std::byte> StereoView::constants(std::span<const std::byte> data
 }
 
 SceneSize StereoView::sceneSize(const void *renderer, const SceneSize &wanted) {
-    if (renderer != sceneRenderer_ || !headset_.running()) {
+    if (renderer != sceneRenderer_ || !worn()) {
         return wanted;
     }
     const xr::ImageSize eye = headset_.eyeSize();

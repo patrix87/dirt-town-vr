@@ -51,6 +51,7 @@ struct Game {
     Uint32 width = 0;
     Uint32 height = 0;
     int frame = 0;
+    bool flatIsRight = false;  // the picture has the window's shape while the headset is off
 };
 
 // As the game keeps what it draws: the driver is one of many in a list.
@@ -203,6 +204,10 @@ bool drawFrame(Game &game) {
         drawMenu(game, commands, time);
     } else {
         resize(&game, kWindowSize, kWindowSize, 1.0f);
+        constexpr int kStillOff = kMenuFrames + 40;  // the fake headset is put on later
+        if (game.frame == kStillOff) {
+            game.flatIsRight = game.width == kWindowSize && game.height == kWindowSize;
+        }
         drawMap(game, commands, time);
     }
     if (window != nullptr) {
@@ -323,7 +328,7 @@ int play(bool headset, const char *logFile) {
             return fail("frame");
         }
     }
-    const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill();
+    const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill() && game.flatIsRight;
     close(game);
     const std::string log = logText(logFile);
     std::printf("%s", log.c_str());

@@ -95,7 +95,7 @@ class StereoView {
     // The game calls its renderer, from this address.
     void render(RenderFunction original, const RenderCall &call, const void *from);
 
-    // The size to draw at instead of the game's: the headset's, for the scene.
+    // The size to draw at instead of the game's: the headset's, for the scene, while it is worn.
     SceneSize sceneSize(const void *renderer, const SceneSize &wanted);
 
   private:
@@ -109,6 +109,7 @@ class StereoView {
     bool prepareEyeTextures(const SDL_GPUTextureCreateInfo &like);
     void releaseEyeTextures();
     void followRenderers(void *renderer);
+    bool worn() const;
     double nowMs() const;
     void countTime();
 
@@ -135,7 +136,8 @@ class StereoView {
 
     // This frame.
     const xr::EyeViews *views_ = nullptr;
-    bool asked_ = false;  // the headset, for its views
+    bool asked_ = false;            // the headset, for its views
+    std::optional<double> wornMs_;  // when it last wanted a picture
     SDL_GPUCommandBuffer *windowCommands_ = nullptr;
     SDL_GPUCommandBuffer *sceneCommands_ = nullptr;  // both eyes are drawn with it
 

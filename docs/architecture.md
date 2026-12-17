@@ -43,7 +43,8 @@ each part is built:
      window, its menus and its mouse keep theirs.
 
   The headset sets the rhythm: each frame begins, and waits, where the game asks for its window image or draws the scene,
-  whichever comes first. The window shows the left eye, stretched.
+  whichever comes first. The window shows the left eye, stretched. While the headset
+  is off, the game draws for its window, at the window's size.
 - **Interface:** the game draws its menus, dialogs and HUD last, with Dear ImGui, onto the image of its window. The mod
   repeats each of those SDL calls at once in commands of its own, which draw on a transparent picture of the window's
   size (`src/ui/interface_mirror.cpp`). So the monitor keeps its interface, and the headset gets one without the scene.
