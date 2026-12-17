@@ -7,8 +7,9 @@
 namespace dtvr::stereo {
 
 void MouseLook::moved(double right, double down) {
-    constexpr double kPerCount = 0.1 * std::numbers::pi / 180.0;  // radians
-    constexpr double kHighest = 1.4;                              // radians
+    // As the game, at its normal sensitivity: its setting mouse.look_deg_per_px is 0.14 (read 2026-12-17).
+    constexpr double kPerCount = 0.14 * std::numbers::pi / 180.0;  // radians
+    constexpr double kHighest = 1.4;                               // radians
     yaw_ = std::remainder(yaw_ + right * kPerCount, 2.0 * std::numbers::pi);
     pitch_ = std::clamp(pitch_ - down * kPerCount, -kHighest, kHighest);
 }
