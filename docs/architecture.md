@@ -69,8 +69,12 @@ each part is built:
     frames are not evenly long, and the cab jittered.
   - *The view* (`src/stereo/seat_view.cpp`) takes its height above the seat from the driver just after getting in, as it
     differs between machines, and keeps it.
-  - *The mouse* turns the view in its place (`src/stereo/mouse_look.cpp`), as an option. Not while a button is held, as
-    the mouse works a control then, nor while the game shows a cursor. Recentering looks ahead again.
+  - *Looking around* with the mouse or the right stick turns the view in its place (`src/stereo/look_around.cpp`), as an
+    option. It turns as far as the game turns its own camera against the seat, so the game's sensitivity, inverted axes
+    and limits count; but only while the player does it, as a bending loader turns that camera by itself. The game can
+    give the stick to a control instead: the mod sees that when the stick is up or down and the camera does not tilt,
+    which no machine does by itself. The mouse does not count while a button is held, as it works a control then, nor
+    while the game shows a cursor. Recentering looks ahead again.
   - *Without a driver*, which a mod may leave out, the view is the game's camera, and the log says which it is.
   - *The seat's bounce:* the driver sits on the part that bounces, so the mod changes `seat_travel` to 0 as the game reads
     its machines' data (`src/gamedata/driver_seat.cpp`). The function that reads it is found by the names of the values
@@ -122,7 +126,7 @@ each part is built:
 | `src/stereo/driver_figure.h`, `src/stereo/driver_figure.cpp` | where the driver sits, from the figures the game draws (unit tested) |
 | `src/stereo/seat_memory.h`, `src/stereo/seat_memory.cpp` | the driver's seat from the game's memory, before the game draws |
 | `src/stereo/seat_view.h`, `src/stereo/seat_view.cpp` | the view from a fixed place above the driver's seat (unit tested) |
-| `src/stereo/mouse_look.h`, `src/stereo/mouse_look.cpp` | turning the view in a cab with the mouse (unit tested) |
+| `src/stereo/look_around.h`, `src/stereo/look_around.cpp` | looking around in a cab with the mouse or the right stick (unit tested) |
 | `src/gamedata/driver_seat.h`, `src/gamedata/driver_seat.cpp` | keeping the driver's seat still |
 | `src/gamedata/named_reader.h`, `src/gamedata/named_reader.cpp` | finding the function that reads a setting, by the settings' names (unit tested) |
 | `src/common/geometry.h` | vectors, rotations and matrices |
@@ -155,7 +159,7 @@ each part is built:
 | `tests/windows/hook_test.cpp` | MinHook on a function with AVX instructions, as the game has |
 | `tests/stereo_test.cpp` | the unit tests of the stereo view's maths |
 | `tests/seat_test.cpp` | the unit tests of the view fixed to the driver's seat |
-| `tests/mouse_look_test.cpp` | the unit tests of turning the view with the mouse |
+| `tests/look_around_test.cpp` | the unit tests of looking around in a cab |
 | `tests/ui_test.cpp` | the unit tests of the panels' places and the cursor's picture |
 | `tests/fake_game/fake_game.cpp` | a stand-in for the game, with a renderer and an interface like the game's; ctest runs it flat and in VR |
 | `tests/fake_headset/fake_headset.h`, `tests/fake_headset/fake_headset.cpp` | an OpenXR runtime for tests: a headset nobody wears |

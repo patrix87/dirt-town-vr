@@ -69,10 +69,23 @@ bool SDLCALL pollEvent(SDL_Event *event) {
     const bool got = state().sdl.SDL_PollEvent(event);
     if (got && event != nullptr && event->type == SDL_EVENT_MOUSE_MOTION) {
         if (stereo::StereoView *view = activeView(); view != nullptr && isLook(state().realSdl, event->motion)) {
-            view->mouseMoved(event->motion.xrel, event->motion.yrel);
+            view->lookAround().mouseMoved();
         }
     }
     return got;
+}
+
+Sint16 SDLCALL getGamepadAxis(SDL_Gamepad *gamepad, SDL_GamepadAxis axis) {
+    const Sint16 value = state().sdl.SDL_GetGamepadAxis(gamepad, axis);
+    if (stereo::StereoView *view = activeView(); view != nullptr) {
+        const double share = static_cast<double>(value) / SDL_JOYSTICK_AXIS_MAX;
+        if (axis == SDL_GAMEPAD_AXIS_RIGHTX) {
+            view->lookAround().stickRight(share);
+        } else if (axis == SDL_GAMEPAD_AXIS_RIGHTY) {
+            view->lookAround().stickDown(share);
+        }
+    }
+    return value;
 }
 
 SDL_GPUDevice *SDLCALL createDevice(SDL_GPUShaderFormat formats, bool debug, const char *name) {
@@ -207,6 +220,7 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     ui::installInterfaceHooks(game, hooks.interfaceMirror);
     hooks.sdl = game;
     game.SDL_PollEvent = &pollEvent;
+    game.SDL_GetGamepadAxis = &getGamepadAxis;
     game.SDL_CreateGPUDevice = &createDevice;
     game.SDL_CreateGPUDeviceWithProperties = &createDeviceWithProperties;
     game.SDL_DestroyGPUDevice = &destroyDevice;

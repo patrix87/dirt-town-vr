@@ -53,7 +53,7 @@ void drawTitle(const std::string &version) {
 bool drawSettings(Settings &settings) {
     ImGui::Spacing();
     bool changed = ImGui::Checkbox("Level horizon: the view does not lean (F6 in the game)", &settings.levelHorizon);
-    changed = ImGui::Checkbox("The mouse turns the view in a cab", &settings.mouseLook) || changed;
+    changed = ImGui::Checkbox("The mouse and the right stick turn the view in a cab", &settings.mouseLook) || changed;
     changed = ImGui::Checkbox("The driver's seat bounces", &settings.seatTravel) || changed;
     return changed;
 }

@@ -29,12 +29,6 @@ void StereoView::stop() {
     releaseEyeTextures();
 }
 
-void StereoView::mouseMoved(double right, double down) {
-    if (viewIsFixed_ && settings_.mouseLook) {
-        mouseLook_.moved(right, down);
-    }
-}
-
 void StereoView::windowRequested(SDL_GPUCommandBuffer *commands) {
     if (void *renderer = finder_.frameEnded(); renderer != nullptr) {
         hookRenderer(renderer, *this);
@@ -69,7 +63,7 @@ const xr::EyeViews *StereoView::beginFrame() {
 void StereoView::handleKeys(const xr::EyeViews &views) {
     if (recenterKey_.pressed() || !origin_) {
         origin_ = originAt(views[0], views[1]);
-        mouseLook_.center();
+        look_.center();
         log::write("stereo: recentered");
     }
     if (horizonKey_.pressed()) {
@@ -199,12 +193,20 @@ GameCamera StereoView::steadyCamera(RenderFunction original, const RenderCall &c
         seatView_.camera(*call.camera, inCab ? seatNow(original, call) : std::optional<Pose>(), now);
     if (seatView_.isFixed() != viewIsFixed_) {
         viewIsFixed_ = seatView_.isFixed();
-        mouseLook_.center();
+        look_.leave();
         log::write(viewIsFixed_ ? "stereo: the view is fixed to the driver's seat"
                                 : "stereo: the view follows the game's camera");
     }
     const GameCamera level = settings_.levelHorizon ? withLevelHorizon(camera, viewIsFixed_) : camera;
-    return viewIsFixed_ ? mouseLook_.turned(level) : level;
+    if (!viewIsFixed_ || !settings_.mouseLook) {
+        return level;
+    }
+    const bool stickLooked = look_.stickLooks();
+    look_.update(*call.camera, camera, now);
+    if (look_.stickLooks() != stickLooked) {
+        log::write(stickLooked ? "stereo: the right stick works the machine" : "stereo: the right stick looks around");
+    }
+    return look_.turned(level);
 }
 
 // Where the driver's seat is in this frame. The game tells it only while it draws, when the view is settled already. So

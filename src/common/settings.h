@@ -15,7 +15,7 @@ constexpr const char *kSettingsFile = "DirtTownVR.ini";
 struct Settings {
     bool levelHorizon = false;  // the view does not lean with the machine or the ground
     bool seatTravel = false;    // the driver's seat bounces, as in the game
-    bool mouseLook = true;      // the mouse turns the view in a cab
+    bool mouseLook = true;      // the mouse and the right stick turn the view in a cab
 };
 
 namespace settings_text {

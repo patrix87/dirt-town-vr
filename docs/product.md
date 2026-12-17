@@ -144,7 +144,8 @@ Decided:
 - The eyes' place is above the seat, and has nothing to do with the driver's head, apart from the height, taken on
   getting in. When the driver cannot be found, the view is the game's camera.
 - Level horizon is the same place with the cab's heading only.
-- The mouse turns the view in a cab around the eyes, as an option, on by default. F5 looks ahead again.
+- The mouse and the right stick turn the view in a cab around the eyes, as far as they turn the game's camera, as an
+  option, on by default. F5 looks ahead again.
 
 Recorded on 2026-12-16 (branch `spike-seat`, not to be merged), in seven machines: the seat's place moved 0.0 mm while
 parked, also while the mouse moved; the game's camera breathed by 1 mm and moved by up to 24 cm with the mouse; a
@@ -161,11 +162,11 @@ frames, [ ] headset test of that, with several machines and on a busy map.
 In order. Each item is refined when it comes up, not before. The current sprint's item is in "Current sprint".
 
 1. **Menus, dialogs and HUD in VR**, with a visible mouse cursor.
-2. **The right stick turns the view in a cab.** Now only the mouse does. The stick also works a loader's or an
-   excavator's controls, and a bending loader turns the game's camera by up to 33 degrees a second by itself (95 of 100
-   moments, recorded 2026-12-16), so the game's camera alone does not tell whether the player is looking around.
-   Also not followed yet: the game's mouse sensitivity and its options to invert the mouse and the stick.
-   Then **a Native mode:** the game's camera as it is, as a third choice beside Cab locked and level horizon.
+2. **A Native mode:** the game's camera as it is, as a third choice beside Cab locked and level horizon.
+   **The cab view and the bucket layer by default:** getting into a machine starts in the cab, and the right stick works
+   the bucket instead of looking around. The game has a control for each, "Change view" and a button for the layer (LB,
+   which its options can make a toggle). To look at first: whether the game's own controls page can swap the two layers,
+   and how to tell that a machine was entered and which view and layer it starts with.
 3. **Moving the eyes in the cab:** keys to move the view's place forward and back, to the sides, and up and down, kept for
    each machine, and a key to undo it. The view has one place, so this adds an offset in the seat's axes in
    `src/stereo/seat_view.cpp`; what is missing is telling machines apart.

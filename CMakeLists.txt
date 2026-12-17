@@ -50,8 +50,8 @@ add_library(dtvr_stereo_math STATIC
     "${SRC}/stereo/driver_figure.cpp"
     "${SRC}/stereo/seat_view.h"
     "${SRC}/stereo/seat_view.cpp"
-    "${SRC}/stereo/mouse_look.h"
-    "${SRC}/stereo/mouse_look.cpp")
+    "${SRC}/stereo/look_around.h"
+    "${SRC}/stereo/look_around.cpp")
 target_link_libraries(dtvr_stereo_math PUBLIC dtvr_common)
 dtvr_defaults(dtvr_stereo_math)
 

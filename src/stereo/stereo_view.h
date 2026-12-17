@@ -14,7 +14,7 @@
 #include "stereo/driver_figure.h"
 #include "stereo/eye_camera.h"
 #include "stereo/game_camera.h"
-#include "stereo/mouse_look.h"
+#include "stereo/look_around.h"
 #include "stereo/renderer_finder.h"
 #include "stereo/resize_finder.h"
 #include "stereo/seat_memory.h"
@@ -57,8 +57,10 @@ class StereoView {
     bool start(SDL_GPUDevice *device, ID3D12CommandQueue *queue, const SdlTable &sdl, const Settings &settings);
     void stop();
 
-    // The mouse has moved, by SDL's counts: right and down are positive.
-    void mouseMoved(double right, double down);
+    // The player looks around: the mouse has moved, or the game has read the right stick, -1 to 1.
+    LookAround &lookAround() {
+        return look_;
+    }
 
     // The game asks for its next window image, with the command buffer that will show it.
     void windowRequested(SDL_GPUCommandBuffer *commands);
@@ -109,7 +111,7 @@ class StereoView {
     CabView cabView_;
     SeatView seatView_;
     SeatMemory seatMemory_;
-    MouseLook mouseLook_;
+    LookAround look_;
     DriverFigure driver_;
 
     // This frame.

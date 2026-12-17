@@ -20,16 +20,17 @@ In the headset:
 
 - **F5** recenters the view.
 - **F6** switches between a view that leans with the cab and one that keeps the horizon level.
-- In a cab, the view stays with the driver's seat. Look around with your head, and turn the view with the mouse if you
-  like; F5 looks ahead again. The launcher has a setting to keep the mouse from turning it.
+- In a cab, the view stays with the driver's seat. Look around with your head, and turn the view with the mouse or the
+  right stick if you like, as fast as the game's own settings say; F5 looks ahead again. The launcher has a setting to
+  switch that off.
 - The game's menus and HUD hang in front of you as a large panel, with a large mouse cursor. F5 brings the panel back in
   front of you when you have turned away from it.
 - The picture has the resolution your VR software asks for; change it there, for example in SteamVR's video settings.
 - For a still view from outside, switch off "Chase follows the bucket" in the game's own settings.
 
-The launcher has the settings: the level horizon, whether the mouse turns the view in a cab, and whether the driver's
-seat bounces. To update, unzip the new version over the old one, which keeps them; to remove the mod, delete its folder.
-Started from Steam, the game runs without the mod.
+The launcher has the settings: the level horizon, whether the mouse and the right stick turn the view in a cab, and
+whether the driver's seat bounces. To update, unzip the new version over the old one, which keeps them; to remove the
+mod, delete its folder. Started from Steam, the game runs without the mod.
 
 ## Acknowledgements
 
