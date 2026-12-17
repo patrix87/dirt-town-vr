@@ -23,7 +23,8 @@ each part is built:
   1. *Finding the function* (`src/stereo/renderer_finder.cpp`): no addresses and no fingerprints of the game's code,
      which change with every game update. When the game uploads its view to the graphics card, the functions on the call
      stack are the candidates; they are watched for 60 frames, and the outermost one that gets a camera as its fourth
-     argument is the renderer.
+     argument is the renderer. A compiler may split a function into pieces, so watching one leaves every register and
+     the stack as they were (`src/stereo/call_thunks.asm`).
   2. *The eye's view:* the game's camera has no roll and even edges; an eye has a roll and uneven ones. So the camera
      gets the eye's place, direction and a field of view that covers it, and the matrices the game makes of it are
      replaced by the eye's exact ones wherever they go to a shader, in SDL's calls for shader constants. So are the
