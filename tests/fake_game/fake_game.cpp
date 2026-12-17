@@ -269,6 +269,25 @@ bool seatIsStill() {
     return travel == 0.0f && rate != 0.0f && damping != 0.0f;
 }
 
+// Like the game's function that reads the settings of its figures.
+__declspec(noinline) void readFigure(void * /*table*/, const char *name, float *value) {
+    *value += static_cast<float>(std::string_view(name).size());
+}
+
+// Whether the mod keeps the driver's head from turning and leaning, and changes nothing else.
+bool headIsStill() {
+    std::array<float, 4> values{1.0f, 1.0f, 1.0f, 1.0f};
+    readFigure(nullptr, "figure.look_yaw_max_deg", &values[0]);
+    readFigure(nullptr, "figure.look_pitch_max_deg", &values[1]);
+    readFigure(nullptr, "look_back.from_deg", &values[2]);
+    readFigure(nullptr, "figure.gait_half_life_s", &values[3]);
+    std::printf("fake_game: the head turns by %g and %g, leans from %g; %g\n", values[0], values[1], values[2],
+                values[3]);
+    constexpr float kUnchanged = 24.0f;
+    constexpr float kFullTurn = 360.0f;
+    return values[0] < 1.0f && values[1] < 1.0f && values[2] > kFullTurn && values[3] == kUnchanged;
+}
+
 std::string logText(const char *logFile) {
     std::ifstream stream(logFile);
     return {std::istreambuf_iterator<char>(stream), {}};
@@ -292,7 +311,7 @@ int play(bool headset, const char *logFile) {
             return fail("frame");
         }
     }
-    const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill();
+    const bool shown = (!headset || (eyesAreRight() && interfaceIsRight())) && seatIsStill() && headIsStill();
     close(game);
     const std::string log = logText(logFile);
     std::printf("%s", log.c_str());

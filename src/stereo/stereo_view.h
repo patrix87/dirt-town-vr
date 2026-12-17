@@ -102,8 +102,6 @@ class StereoView {
     CabView cabView_;
     SeatView seatView_;
     MouseLook mouseLook_;
-    double mouseRight_ = 0.0;  // counts since the last frame
-    double mouseDown_ = 0.0;
     DriverFigure driver_;
 
     // This frame.

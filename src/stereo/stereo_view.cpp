@@ -2,7 +2,6 @@
 // and the interface to the headset once the game has sent its commands to the graphics card.
 #include "stereo/stereo_view.h"
 #include <algorithm>
-#include <utility>
 #include "mod/game_gpu.h"
 #include "mod/log.h"
 #include "mod/module_paths.h"
@@ -31,8 +30,9 @@ void StereoView::stop() {
 }
 
 void StereoView::mouseMoved(double right, double down) {
-    mouseRight_ += right;
-    mouseDown_ += down;
+    if (viewIsFixed_ && settings_.mouseLook) {
+        mouseLook_.moved(right, down);
+    }
 }
 
 void StereoView::windowRequested(SDL_GPUCommandBuffer *commands) {
@@ -185,21 +185,15 @@ void StereoView::render(RenderFunction original, const RenderCall &call, const v
 // What stands for the player's head in this frame.
 GameCamera StereoView::steadyCamera(const GameCamera &game) {
     const double now = static_cast<double>(sdl_.SDL_GetTicksNS()) / SDL_NS_PER_SECOND;
-    const double right = std::exchange(mouseRight_, 0.0);
-    const double down = std::exchange(mouseDown_, 0.0);
-    const GameCamera camera = seatView_.camera(game, cabView_.update(game, now), now);
+    const GameCamera camera = seatView_.camera(game, cabView_.update(game, now));
     if (seatView_.isFixed() != viewIsFixed_) {
         viewIsFixed_ = seatView_.isFixed();
+        mouseLook_.center();
         log::write(viewIsFixed_ ? "stereo: the view is fixed to the driver's seat"
                                 : "stereo: the view follows the game's camera");
     }
     const GameCamera level = settings_.levelHorizon ? withLevelHorizon(camera, viewIsFixed_) : camera;
-    if (!viewIsFixed_ || !settings_.mouseLook) {
-        mouseLook_.leave();
-        return level;
-    }
-    mouseLook_.update(right, down, game, camera);
-    return mouseLook_.turned(level);
+    return viewIsFixed_ ? mouseLook_.turned(level) : level;
 }
 
 // One call of the game's renderer, with the eye's camera, and its picture kept. The post-processing goes into the same

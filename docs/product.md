@@ -141,8 +141,9 @@ Decided:
 - The cab is where the driver's seat is, found through the driver the game draws (the product owner's idea). How, and why
   it does not depend on the machine, is in `docs/architecture.md`.
 - The view does not follow the bucket, in a loader or an excavator, with the game's options on or off.
-- The eyes' place is taken on getting in. Recentering keeps it, as the mouse may have turned the driver's head by then.
-  When the driver cannot be found, the view is the game's camera.
+- The eyes' place is the game's cab camera, with the driver's head kept from turning and leaning through the game's own
+  settings. Working the place out from the seat instead took guessing, as the game tells the seat too late in a frame,
+  and jittered. When the driver cannot be found, the view is the game's camera.
 - Level horizon is the same place with the cab's heading only.
 - The mouse turns the view in a cab around the eyes, as an option, on by default. F5 looks ahead again.
 
@@ -150,10 +151,9 @@ Recorded on 2026-12-16 (branch `spike-seat`, not to be merged), in seven machine
 parked, also while the mouse moved; the game's camera breathed by 1 mm and moved by up to 24 cm with the mouse; a
 bending loader turned it by up to 20 degrees from the cab.
 
-Steps: [x] recordings, [x] the view, with unit tests, [x] the recordings replayed through it, [x] first headset test:
-all good, but the view jittered when the mouse moved, as the head's steps showed for one frame each, [x] the seat worked
-out without the head, [x] the mouse turns the view, [ ] second headset test: mouse while parked and while driving, the
-option off, F5.
+Steps: [x] recordings, [x] a first version that worked the seat's place out: it jittered with the mouse, and while
+driving, [x] the simple version: the game's camera with a still head, [ ] headset test: mouse while parked and while
+driving, loader bending, F5 and F6 after looking aside, getting in and out.
 
 ## Product Backlog
 
@@ -162,8 +162,8 @@ In order. Each item is refined when it comes up, not before. The current sprint'
 1. **Menus, dialogs and HUD in VR**, with a visible mouse cursor.
 2. **A Native mode:** the game's camera as it is, as a third choice beside Cab locked and level horizon.
 3. **Moving the eyes in the cab:** keys to move the view's place forward and back, to the sides, and up and down, kept for
-   each machine, and a key to undo it. The view fixed to the seat already adds one offset in the seat's axes
-   (`src/stereo/seat_view.cpp`); what is missing is telling machines apart.
+   each machine, and a key to undo it. The view has one place, so this adds an offset in the seat's axes in
+   `src/stereo/seat_view.cpp`; what is missing is telling machines apart.
 4. **On foot comfort.**
 
 Bugs, to fix later:

@@ -5,7 +5,7 @@
 #include <windows.h>
 #include <MinHook.h>
 #include "common/settings.h"
-#include "gamedata/driver_seat.h"
+#include "gamedata/still_driver.h"
 #include "mod/game_gpu.h"
 #include "mod/log.h"
 #include "mod/module_paths.h"
@@ -41,16 +41,6 @@ stereo::StereoView *activeView() {
     return hooks.device != nullptr && GetCurrentThreadId() == hooks.thread ? &hooks.view : nullptr;
 }
 
-// SDL calls this for every event, while the game asks for them.
-bool SDLCALL watchEvent(void * /*userdata*/, SDL_Event *event) {
-    if (event->type == SDL_EVENT_MOUSE_MOTION) {
-        if (stereo::StereoView *view = activeView(); view != nullptr) {
-            view->mouseMoved(event->motion.xrel, event->motion.yrel);
-        }
-    }
-    return true;  // not used
-}
-
 void startHeadset(SDL_GPUDevice *device) {
     HookState &hooks = state();
     if (device == nullptr || hooks.device != nullptr) {
@@ -65,10 +55,24 @@ void startHeadset(SDL_GPUDevice *device) {
         hooks.interfaceMirror.start(device, hooks.realSdl);
         hooks.thread = GetCurrentThreadId();
         hooks.device = device;
-        if (!hooks.realSdl.SDL_AddEventWatch(&watchEvent, nullptr)) {
-            log::info("the mouse cannot turn the view in a cab: {}", hooks.realSdl.SDL_GetError());
+    }
+}
+
+// Whether the mouse turns the view: not while the game shows a cursor, and not while a button is held, as it works a
+// control then.
+bool isLook(const SdlTable &sdl, const SDL_MouseMotionEvent &motion) {
+    return motion.state == 0 &&
+           (!sdl.SDL_CursorVisible() || sdl.SDL_GetWindowRelativeMouseMode(sdl.SDL_GetWindowFromID(motion.windowID)));
+}
+
+bool SDLCALL pollEvent(SDL_Event *event) {
+    const bool got = state().sdl.SDL_PollEvent(event);
+    if (got && event != nullptr && event->type == SDL_EVENT_MOUSE_MOTION) {
+        if (stereo::StereoView *view = activeView(); view != nullptr && isLook(state().realSdl, event->motion)) {
+            view->mouseMoved(event->motion.xrel, event->motion.yrel);
         }
     }
+    return got;
 }
 
 SDL_GPUDevice *SDLCALL createDevice(SDL_GPUShaderFormat formats, bool debug, const char *name) {
@@ -89,7 +93,6 @@ void SDLCALL destroyDevice(SDL_GPUDevice *device) {
         hooks.view.stop();
         hooks.interfaceMirror.stop();
         hooks.device = nullptr;
-        hooks.realSdl.SDL_RemoveEventWatch(&watchEvent, nullptr);
     }
     hooks.sdl.SDL_DestroyGPUDevice(device);
 }
@@ -164,13 +167,15 @@ void installSdlHooks(SdlTable &game, int sdlVersion) {
     hooks.settings = loadSettings(modFolder() / kSettingsFile);
     log::info("settings: level horizon {}, the driver's seat bounces {}", hooks.settings.levelHorizon ? "on" : "off",
               hooks.settings.seatTravel ? "on" : "off");
+    gamedata::holdDriverHead();
     if (!hooks.settings.seatTravel) {
-        gamedata::holdDriverSeats();
+        gamedata::holdDriverSeat();
     }
     hooks.sdlVersion = sdlVersion;
     hooks.realSdl = game;
     ui::installInterfaceHooks(game, hooks.interfaceMirror);
     hooks.sdl = game;
+    game.SDL_PollEvent = &pollEvent;
     game.SDL_CreateGPUDevice = &createDevice;
     game.SDL_CreateGPUDeviceWithProperties = &createDeviceWithProperties;
     game.SDL_DestroyGPUDevice = &destroyDevice;
